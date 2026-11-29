@@ -1,9 +1,11 @@
 import * as React from "react"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex w-max items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 select-none",
+  "group/badge inline-flex w-fit shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 select-none [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
@@ -14,7 +16,9 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground border-border",
-        // Semantic status variants per DESIGN.md
+        ghost: "hover:bg-muted hover:text-muted-foreground",
+        link: "text-primary underline-offset-4 hover:underline",
+        // Project semantic variants per PRD & Design Spec
         success:
           "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60",
         warning:
@@ -42,7 +46,7 @@ const badgeVariants = cva(
 )
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends useRender.ComponentProps<"span">,
     VariantProps<typeof badgeVariants> {
   dot?: boolean
   dotColor?: string
@@ -50,32 +54,48 @@ export interface BadgeProps
 
 function Badge({
   className,
-  variant,
-  size,
+  variant = "default",
+  size = "default",
   dot = false,
   dotColor,
   children,
+  render,
   ...props
 }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant, size }), className)} {...props}>
-      {dot && (
-        <span
-          className={cn(
-            "h-1.5 w-1.5 shrink-0 rounded-full",
-            dotColor ||
-              (variant === "success" && "bg-emerald-600") ||
-              (variant === "warning" && "bg-amber-600") ||
-              (variant === "danger" && "bg-rose-600") ||
-              (variant === "info" && "bg-blue-600") ||
-              (variant === "neutral" && "bg-slate-500") ||
-              "bg-current"
-          )}
-        />
-      )}
-      {children}
-    </div>
-  )
+  return useRender({
+    defaultTagName: "span",
+    props: mergeProps<"span">(
+      {
+        className: cn(badgeVariants({ variant, size }), className),
+        children: (
+          <>
+            {dot && (
+              <span
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  dotColor ||
+                    (variant === "success" && "bg-emerald-600") ||
+                    (variant === "warning" && "bg-amber-600") ||
+                    (variant === "danger" && "bg-rose-600") ||
+                    (variant === "info" && "bg-blue-600") ||
+                    (variant === "neutral" && "bg-slate-500") ||
+                    "bg-current"
+                )}
+              />
+            )}
+            {children}
+          </>
+        ),
+      },
+      props
+    ),
+    render,
+    state: {
+      slot: "badge",
+      variant,
+      size,
+    },
+  })
 }
 
 export { Badge, badgeVariants }
