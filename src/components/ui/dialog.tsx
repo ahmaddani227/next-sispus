@@ -1,168 +1,86 @@
 "use client"
 
 import * as React from "react"
-import { createPortal } from "react-dom"
-import { X } from "lucide-react"
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { X } from "lucide-react"
 
-interface DialogContextValue {
-  open: boolean
-  setOpen: (open: boolean) => void
+function Dialog({ ...props }: DialogPrimitive.Root.Props) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />
 }
 
-const DialogContext = React.createContext<DialogContextValue | undefined>(undefined)
-
-function useDialog() {
-  const context = React.useContext(DialogContext)
-  if (!context) {
-    throw new Error("Dialog components must be used within a Dialog")
-  }
-  return context
+function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
-interface DialogProps {
-  children: React.ReactNode
-  open?: boolean
-  defaultOpen?: boolean
-  onOpenChange?: (open: boolean) => void
+function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
-function Dialog({
-  children,
-  open: controlledOpen,
-  defaultOpen = false,
-  onOpenChange,
-}: DialogProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen)
-  const isControlled = controlledOpen !== undefined
-  const open = isControlled ? controlledOpen : uncontrolledOpen
-
-  const setOpen = React.useCallback(
-    (newOpen: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(newOpen)
-      }
-      onOpenChange?.(newOpen)
-    },
-    [isControlled, onOpenChange]
-  )
-
-  return (
-    <DialogContext.Provider value={{ open, setOpen }}>
-      {children}
-    </DialogContext.Provider>
-  )
-}
-
-function DialogTrigger({
-  children,
-  className,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { setOpen } = useDialog()
-  return (
-    <button
-      type="button"
-      className={className}
-      onClick={() => setOpen(true)}
-      {...props}
-    >
-      {children}
-    </button>
-  )
-}
-
-function DialogPortal({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  if (!mounted) return null
-  return createPortal(children, document.body)
+function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
 function DialogOverlay({
   className,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  const { setOpen } = useDialog()
+}: DialogPrimitive.Backdrop.Props) {
   return (
-    <div
+    <DialogPrimitive.Backdrop
+      data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200",
+        "fixed inset-0 isolate z-50 bg-black/60 backdrop-blur-xs duration-150 ease-out data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:opacity-0",
         className
       )}
-      onClick={() => setOpen(false)}
       {...props}
     />
   )
 }
 
-interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement> {
+interface DialogContentProps extends DialogPrimitive.Popup.Props {
+  showCloseButton?: boolean
   hideClose?: boolean
 }
 
 function DialogContent({
   className,
   children,
+  showCloseButton = true,
   hideClose = false,
   ...props
 }: DialogContentProps) {
-  const { open, setOpen } = useDialog()
-  const [mounted, setMounted] = React.useState(false)
+  const shouldShowClose = showCloseButton && !hideClose
 
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false)
-      }
-    }
-    if (open) {
-      document.body.style.overflow = "hidden"
-      window.addEventListener("keydown", handleKeyDown)
-    }
-    return () => {
-      document.body.style.overflow = ""
-      window.removeEventListener("keydown", handleKeyDown)
-    }
-  }, [open, setOpen])
-
-  if (!open || !mounted) return null
-
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+  return (
+    <DialogPortal>
       <DialogOverlay />
-      <div
-        role="dialog"
-        aria-modal="true"
+      <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "relative z-50 w-full max-w-lg rounded-2xl bg-card text-card-foreground shadow-2xl border border-border overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200 max-h-[90vh] flex flex-col",
+          "fixed top-1/2 left-1/2 z-50 flex flex-col w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl bg-card p-0 text-card-foreground shadow-2xl border border-border overflow-hidden duration-150 ease-out outline-none max-h-[90vh] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:opacity-0",
           className
         )}
-        onClick={(e) => e.stopPropagation()}
         {...props}
       >
         {children}
-        {!hideClose && (
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer"
+        {shouldShowClose && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-4 right-4 rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer"
+                size="icon-sm"
+              />
+            }
           >
-            <X className="h-5 w-5" />
+            <X className="size-4" />
             <span className="sr-only">Tutup</span>
-          </button>
+          </DialogPrimitive.Close>
         )}
-      </div>
-    </div>,
-    document.body
+      </DialogPrimitive.Popup>
+    </DialogPortal>
   )
 }
 
@@ -198,61 +116,49 @@ function DialogFooter({
 function DialogTitle({
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: DialogPrimitive.Title.Props) {
   return (
-    <h3
+    <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg font-semibold leading-none tracking-tight text-foreground", className)}
+      className={cn(
+        "text-lg font-semibold leading-none tracking-tight text-foreground",
+        className
+      )}
       {...props}
     />
   )
 }
 
-interface DialogDescriptionProps extends React.HTMLAttributes<HTMLElement> {
+interface DialogDescriptionProps extends DialogPrimitive.Description.Props {
   as?: "p" | "div"
 }
 
 function DialogDescription({
   className,
   as: Component = "p",
+  children,
   ...props
 }: DialogDescriptionProps) {
   return (
-    <Component
+    <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
-function DialogClose({
-  className,
-  children,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  const { setOpen } = useDialog()
-  return (
-    <button
-      type="button"
-      className={className}
-      onClick={() => setOpen(false)}
+      render={<Component className={cn("text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground", className)} />}
       {...props}
     >
       {children}
-    </button>
+    </DialogPrimitive.Description>
   )
 }
 
 export {
   Dialog,
-  DialogTrigger,
-  DialogPortal,
-  DialogOverlay,
-  DialogContent,
-  DialogHeader,
-  DialogFooter,
-  DialogTitle,
-  DialogDescription,
   DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
 }
