@@ -61,7 +61,10 @@ export function SettingField({
           min={min}
           max={max}
           value={value}
-          onChange={(e) => onChange(parseInt(e.target.value, 10) || min)}
+          onChange={(e) => {
+            const parsed = parseInt(e.target.value, 10);
+            onChange(isNaN(parsed) ? 0 : parsed);
+          }}
           className="w-24 text-xs font-mono font-bold bg-muted/40 text-center"
         />
         {/* Presets */}
