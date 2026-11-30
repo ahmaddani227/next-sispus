@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckCircle2, X } from "lucide-react";
+import { Alert, AlertDescription, AlertAction } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
 interface AlertBannerProps {
@@ -20,20 +21,22 @@ export function AlertBanner({ message, onClose, className }: AlertBannerProps) {
         className
       )}
     >
-      <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-semibold text-emerald-800 shadow-2xs">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-          <span>{message}</span>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100/60 transition-colors cursor-pointer"
-        >
-          <X className="size-4" />
-          <span className="sr-only">Tutup notifikasi</span>
-        </button>
-      </div>
+      <Alert variant="success" className="rounded-xl shadow-2xs">
+        <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+        <AlertDescription className="text-xs font-semibold leading-relaxed">
+          {message}
+        </AlertDescription>
+        <AlertAction>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100/60 transition-colors cursor-pointer"
+          >
+            <X className="size-4" />
+            <span className="sr-only">Tutup notifikasi</span>
+          </button>
+        </AlertAction>
+      </Alert>
     </div>
   );
 }

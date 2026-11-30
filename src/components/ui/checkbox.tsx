@@ -1,42 +1,44 @@
+"use client"
+
 import * as React from "react"
-import { Check } from "lucide-react"
+import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
 import { cn } from "@/lib/utils"
+import { Check } from "lucide-react"
 
 export interface CheckboxProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
+  extends Omit<CheckboxPrimitive.Root.Props, "checked" | "onCheckedChange"> {
+  checked?: boolean
+  defaultChecked?: boolean
   onCheckedChange?: (checked: boolean) => void
 }
 
-const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ className, checked, defaultChecked, onChange, onCheckedChange, id, ...props }, ref) => {
-    return (
-      <span className="relative inline-flex items-center">
-        <input
-          type="checkbox"
-          id={id}
-          ref={ref}
-          checked={checked}
-          defaultChecked={defaultChecked}
-          onChange={(e) => {
-            onChange?.(e)
-            onCheckedChange?.(e.target.checked)
-          }}
-          className="peer sr-only"
-          {...props}
-        />
-        <span
-          data-slot="checkbox"
-          className={cn(
-            "h-[18px] w-[18px] shrink-0 rounded-[4px] border-[1.5px] border-input bg-background dark:border-border transition-all cursor-pointer flex items-center justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background peer-checked:bg-primary peer-checked:border-primary peer-checked:text-primary-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-            className
-          )}
-        >
-          <Check className="h-3 w-3 stroke-[3] text-primary-foreground opacity-0 peer-checked:opacity-100 transition-opacity" />
-        </span>
-      </span>
-    )
-  }
-)
-Checkbox.displayName = "Checkbox"
+function Checkbox({
+  className,
+  checked,
+  defaultChecked,
+  onCheckedChange,
+  ...props
+}: CheckboxProps) {
+  return (
+    <CheckboxPrimitive.Root
+      data-slot="checkbox"
+      checked={checked}
+      defaultChecked={defaultChecked}
+      onCheckedChange={onCheckedChange}
+      className={cn(
+        "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none cursor-pointer focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
+        className
+      )}
+      {...props}
+    >
+      <CheckboxPrimitive.Indicator
+        data-slot="checkbox-indicator"
+        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+      >
+        <Check className="size-3.5 stroke-[2.5]" />
+      </CheckboxPrimitive.Indicator>
+    </CheckboxPrimitive.Root>
+  )
+}
 
 export { Checkbox }

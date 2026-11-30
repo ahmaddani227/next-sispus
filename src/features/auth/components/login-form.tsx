@@ -28,10 +28,16 @@ export function LoginForm() {
     onSubmit,
     isSubmitting,
     errors,
+    isMounted,
   } = useLoginForm();
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4.5" noValidate>
+    <form
+      onSubmit={onSubmit}
+      className="space-y-4.5"
+      noValidate
+      data-hydrated={isMounted ? "true" : "false"}
+    >
       {errorMessage && (
         <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
           <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
