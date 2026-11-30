@@ -45,7 +45,7 @@ export const dashboardNavSections: NavSection[] = [
       },
       {
         label: "Pengembalian",
-        href: "#pengembalian",
+        href: "/dashboard/returns",
         icon: "arrow-down-left",
       },
       {
@@ -65,7 +65,7 @@ export const dashboardNavSections: NavSection[] = [
     items: [
       {
         label: "Manajemen Kasus",
-        href: "#kasus",
+        href: "/dashboard/cases",
         icon: "alert-triangle",
       },
     ],
