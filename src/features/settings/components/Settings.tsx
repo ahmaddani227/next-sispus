@@ -35,6 +35,7 @@ export default function Settings({
     handleChange,
     handleSave,
     handleConfirmReset,
+    isMounted,
   } = useSettingsForm(initialValues);
 
   return (
@@ -82,7 +83,11 @@ export default function Settings({
       </section>
 
       {/* Main Form Grid */}
-      <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <form
+        onSubmit={handleSave}
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+        data-hydrated={isMounted ? "true" : "false"}
+      >
         <LoanRulesCard values={values} onChange={handleChange} />
 
         <ExtensionRulesCard values={values} onChange={handleChange} />
