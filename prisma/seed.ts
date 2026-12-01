@@ -101,6 +101,8 @@ async function main() {
     },
   ];
 
+  let petugasUserId: string | null = null;
+  
   console.log("\n Create test users:");
 
   for (const user of defaultUsers) {
