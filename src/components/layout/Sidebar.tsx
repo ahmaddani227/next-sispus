@@ -6,6 +6,8 @@ import {
   LayoutDashboard,
   Database,
   BookOpen,
+  MapPinned,
+  FileUp,
   Users,
   ArrowUpRight,
   ArrowDownLeft,
@@ -34,6 +36,8 @@ const iconMap: Record<string, React.ElementType> = {
   "layout-dashboard": LayoutDashboard,
   database: Database,
   "book-open": BookOpen,
+  "map-pin": MapPinned,
+  "file-up": FileUp,
   users: Users,
   "arrow-up-right": ArrowUpRight,
   "arrow-down-left": ArrowDownLeft,
@@ -132,11 +136,21 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
                 <ul className="space-y-1">
                   {section.items.map((item) => {
                     const Icon = iconMap[item.icon] || BookOpen;
+                    // Menu induk (mis. /dashboard/books) tidak menyala bila menu anaknya
+                    // (mis. /dashboard/books/import) yang sedang dibuka.
+                    const hasMoreSpecificMatch = adminNavSections.some((sec) =>
+                      sec.items.some(
+                        (other) =>
+                          other.href.startsWith(item.href + "/") &&
+                          pathname.startsWith(other.href)
+                      )
+                    );
                     const isActive =
                       item.href === pathname ||
                       (item.href !== "/dashboard" &&
                         item.href !== "/" &&
                         !item.href.startsWith("#") &&
+                        !hasMoreSpecificMatch &&
                         pathname.startsWith(item.href));
 
                     return (

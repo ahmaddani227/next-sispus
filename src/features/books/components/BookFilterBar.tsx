@@ -3,10 +3,11 @@
 import { Search, UploadCloud, RotateCcw, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { BookFilterState } from "../types/books.types";
+import { BookFilterState, ShelfOption } from "../types/books.types";
 
 interface BookFilterBarProps {
   filters: BookFilterState;
+  shelfOptions: ShelfOption[];
   onFilterChange: (newFilters: Partial<BookFilterState>) => void;
   onResetFilter: () => void;
   onOpenImportModal: () => void;
@@ -15,6 +16,7 @@ interface BookFilterBarProps {
 
 export function BookFilterBar({
   filters,
+  shelfOptions,
   onFilterChange,
   onResetFilter,
   onOpenImportModal,
@@ -32,7 +34,7 @@ export function BookFilterBar({
             type="text"
             value={filters.search}
             onChange={(e) => onFilterChange({ search: e.target.value })}
-            placeholder="Cari judul, ISBN, pengarang, penerbit, atau kategori..."
+            placeholder="Cari judul, pengarang, atau no buku..."
             className="w-full pl-10 pr-4 py-2 text-xs text-slate-800 dark:text-foreground bg-slate-50/70 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-border focus:bg-white dark:focus:bg-card focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
           />
         </div>
@@ -65,7 +67,7 @@ export function BookFilterBar({
       </div>
 
       {/* Row 2: Filter Selects & Reset */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5 pt-1">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 pt-1">
         <div>
           <select
             value={filters.status}
@@ -89,39 +91,11 @@ export function BookFilterBar({
             className="w-full py-1.5 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-border rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:border-emerald-700 cursor-pointer"
           >
             <option value="all">Semua Lokasi Rak</option>
-            <option value="Rak A1">Rak A1 - Agama</option>
-            <option value="Rak B1">Rak B1 - Tematik</option>
-            <option value="Rak C1">Rak C1 - Sains</option>
-            <option value="Rak D1">Rak D1 - Cerita</option>
-            <option value="Rak C2">Rak C2 - Bahasa</option>
-          </select>
-        </div>
-
-        <div>
-          <select
-            value={filters.level}
-            onChange={(e) => onFilterChange({ level: e.target.value })}
-            className="w-full py-1.5 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-border rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:border-emerald-700 cursor-pointer"
-          >
-            <option value="all">Semua Jenjang</option>
-            <option value="MI">MI Ar-Rasyid</option>
-            <option value="MTs">MTs Ar-Rasyid</option>
-            <option value="Umum">Umum / Guru</option>
-          </select>
-        </div>
-
-        <div>
-          <select
-            value={filters.category}
-            onChange={(e) => onFilterChange({ category: e.target.value })}
-            className="w-full py-1.5 px-3 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-border rounded-lg text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-700 focus:border-emerald-700 cursor-pointer"
-          >
-            <option value="all">Semua Kategori</option>
-            <option value="Fiqih">Fiqih</option>
-            <option value="Tematik">Tematik</option>
-            <option value="Sains">Sains</option>
-            <option value="Sastra">Sastra / Cerita</option>
-            <option value="Bahasa">Bahasa</option>
+            {shelfOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code} - {s.name}
+              </option>
+            ))}
           </select>
         </div>
 

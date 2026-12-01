@@ -1,51 +1,42 @@
-export type BookJenjang = "semua" | "mi" | "mts" | "umum"
-export type BookKategori = "semua" | "agama" | "tematik" | "sains" | "bahasa" | "sastra"
-export type BookRak = "semua" | "rak-a" | "rak-b" | "rak-c" | "rak-d" | "rak-e"
 export type BookStatus = "semua" | "tersedia" | "dipinjam"
-export type BookFormat = "semua" | "buku-cetak" | "kitab" | "referensi" | "cerita"
 export type BookTahun = "semua" | "2023-2024" | "2020-2022" | "klasik"
 
+/** Buku pada katalog publik — dipetakan dari data database (books, book_copies, shelves). */
 export interface Book {
   id: string
   title: string
+  /** No Buku (kode eksemplar pertama). */
   callNumber: string
   author: string
-  publisher: string
+  edition: string | null
   year: string
-  synopsis: string
   badgeLabel: string
   location: string
-  rack: BookRak
-  jenjang: BookJenjang
-  kategori: BookKategori
+  shelfId: string | null
   status: "tersedia" | "dipinjam"
-  format: BookFormat
-  tahunRange: BookTahun
+  tahunRange: Exclude<BookTahun, "semua">
   availableCopies: number
   totalCopies: number
-  coverUrl: string
   returnEstimate?: string
 }
 
 export interface CatalogFilterState {
   searchQuery: string
-  jenjang: BookJenjang
-  kategori: BookKategori
-  rak: BookRak
+  /** id rak, atau "semua" */
+  shelfId: string
   status: BookStatus
-  format: BookFormat
   tahun: BookTahun
 }
 
+/** Zona rak pada peta — dibentuk dari tabel shelves. */
 export interface ZoneInfo {
+  id: string
   badge: string
   title: string
   shortTitle: string
   fillRate: string
-  capacity: string
-  target: string
-  categories: string
-  rackCode: BookRak
   description: string
-  locationNote: string
+  bookCount: number
+  copyCount: number
+  availableCount: number
 }

@@ -2,8 +2,7 @@
 
 import * as React from "react"
 import { Map, MapPin, Armchair, DoorClosed, Compass, X } from "lucide-react"
-import { ZONE_INFO_DATA } from "../constants/catalog-data"
-import { BookRak, ZoneInfo } from "../types/catalog.types"
+import { ZoneInfo } from "../types/catalog.types"
 import {
   Dialog,
   DialogContent,
@@ -18,7 +17,8 @@ import { cn } from "@/lib/utils"
 interface MapDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onFilterByRack: (rackCode: BookRak, zoneTitle: string) => void
+  zones: ZoneInfo[]
+  onFilterByRack: (shelfId: string, zoneTitle: string) => void
 }
 
 function ZoneCardItem({
@@ -29,15 +29,15 @@ function ZoneCardItem({
 }: {
   zone: ZoneInfo
   selected: boolean
-  onSelect: (k: string) => void
+  onSelect: (id: string) => void
   compact?: boolean
 }) {
   return (
     <Card
       role="button"
       tabIndex={0}
-      onClick={() => onSelect(zone.badge)}
-      onKeyDown={(e) => e.key === "Enter" && onSelect(zone.badge)}
+      onClick={() => onSelect(zone.id)}
+      onKeyDown={(e) => e.key === "Enter" && onSelect(zone.id)}
       className={cn(
         "rounded-xl border-2 cursor-pointer transition-all bg-white dark:bg-card shadow-none",
         compact ? "p-2.5" : "p-3",
@@ -69,7 +69,7 @@ function ZoneCardItem({
         </p>
         {!compact && (
           <div className="mt-2 text-[11px] text-[#166534] dark:text-emerald-400 font-semibold flex items-center gap-1">
-            <MapPin className="w-3 h-3" /> {zone.locationNote}
+            <MapPin className="w-3 h-3" /> {zone.copyCount} eksemplar • {zone.availableCount} tersedia
           </div>
         )}
       </CardContent>
@@ -80,13 +80,17 @@ function ZoneCardItem({
 export function MapDialog({
   open,
   onOpenChange,
+  zones,
   onFilterByRack,
 }: MapDialogProps) {
-  const [selectedZone, setSelectedZone] = React.useState<string>("A")
-  const zone = ZONE_INFO_DATA[selectedZone] || ZONE_INFO_DATA["A"]
+  const [selectedId, setSelectedId] = React.useState<string>("")
+  const zone = zones.find((z) => z.id === selectedId) ?? zones[0]
+  const leftZones = zones.slice(0, 2)
+  const rightZones = zones.slice(2)
 
   const handleApplyFilter = () => {
-    onFilterByRack(zone.rackCode, zone.title)
+    if (!zone) return
+    onFilterByRack(zone.id, zone.title)
     onOpenChange(false)
   }
 
@@ -140,14 +144,12 @@ export function MapDialog({
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 min-h-[260px]">
                 {/* Left Side: Rak A & Rak B */}
                 <div className="md:col-span-4 flex flex-col gap-3">
-                  {(["A", "B"] as const).map((key) => (
-                    <ZoneCardItem
-                      key={key}
-                      zone={ZONE_INFO_DATA[key]}
-                      selected={selectedZone === key}
-                      onSelect={setSelectedZone}
-                    />
+                  {leftZones.map((z) => (
+                    <ZoneCardItem key={z.id} zone={z} selected={zone?.id === z.id} onSelect={setSelectedId} />
                   ))}
+                  {leftZones.length === 0 && (
+                    <p className="text-xs text-slate-500 p-3">Belum ada rak. Tambahkan rak di menu Rak &amp; Lokasi.</p>
+                  )}
                 </div>
 
                 {/* Center Corridor & Reading Area */}
@@ -187,14 +189,8 @@ export function MapDialog({
 
                 {/* Right Side: Rak C, D & E */}
                 <div className="md:col-span-4 flex flex-col gap-2.5">
-                  {(["C", "D", "E"] as const).map((key) => (
-                    <ZoneCardItem
-                      key={key}
-                      zone={ZONE_INFO_DATA[key]}
-                      selected={selectedZone === key}
-                      onSelect={setSelectedZone}
-                      compact
-                    />
+                  {rightZones.map((z) => (
+                    <ZoneCardItem key={z.id} zone={z} selected={zone?.id === z.id} onSelect={setSelectedId} compact />
                   ))}
                 </div>
               </div>
@@ -202,6 +198,7 @@ export function MapDialog({
           </Card>
 
           {/* Zone Detail Panel */}
+          {zone && (
           <Card className="bg-white dark:bg-card border-slate-200 dark:border-border shadow-none">
             <CardContent className="p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-border pb-2">
@@ -223,20 +220,21 @@ export function MapDialog({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-muted/40">
-                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Kapasitas &amp; Kondisi Rak:</span>
-                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.capacity}</span>
+                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Isi Rak:</span>
+                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.bookCount} judul • {zone.copyCount} eksemplar</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-muted/40">
-                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Rekomendasi Jenjang:</span>
-                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.target}</span>
+                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Tersedia di Rak:</span>
+                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.availableCount} eksemplar siap dipinjam</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-muted/40">
-                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Kategori Materi Pokok:</span>
-                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.categories}</span>
+                  <span className="text-slate-500 dark:text-muted-foreground block mb-0.5 font-medium">Keterangan Rak:</span>
+                  <span className="font-bold text-slate-900 dark:text-foreground">{zone.description}</span>
                 </div>
               </div>
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* Footer */}

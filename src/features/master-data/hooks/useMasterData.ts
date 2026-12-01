@@ -13,11 +13,32 @@ import {
   MASTER_METRICS_DATA,
 } from "../constants/master-data";
 import { MetricCardProps } from "@/components/MetricCards";
+import { useDeleteShelf, useSaveShelf, useShelves } from "@/features/shelves/hooks/use-shelves";
 
 export function useMasterData() {
   // Active Tab & Data State
   const [activeTab, setActiveTab] = useState<MasterTabType>("kategori");
-  const [items, setItems] = useState<MasterItem[]>(INITIAL_MASTER_ITEMS);
+  // Tab "Lokasi Rak Fisik" terhubung ke database (tabel shelves); tab lain masih data contoh.
+  const [localItems, setItems] = useState<MasterItem[]>(INITIAL_MASTER_ITEMS);
+  const shelvesQuery = useShelves();
+  const saveShelf = useSaveShelf();
+  const deleteShelf = useDeleteShelf();
+  const shelfList = shelvesQuery.data;
+  const items = useMemo<MasterItem[]>(
+    () => [
+      ...localItems.filter((i) => i.type !== "rak"),
+      ...(shelfList ?? []).map((sh) => ({
+        id: sh.id,
+        code: sh.code,
+        name: sh.name,
+        description: sh.description ?? "",
+        relation: `${sh.bookCount} Judul`,
+        status: "Aktif" as const,
+        type: "rak" as const,
+      })),
+    ],
+    [localItems, shelfList]
+  );
 
   // Filters State
   const [filters, setFilters] = useState<MasterFilterState>({
@@ -78,7 +99,13 @@ export function useMasterData() {
   // Metrik Cards Data
   const masterMetricItems: MetricCardProps[] = useMemo(() => {
     const tabKeys: MasterTabType[] = ["kategori", "rak", "penerbit", "kelas"];
-    return MASTER_METRICS_DATA.map((metric, index) => {
+    const shelfCount = shelfList?.length ?? 0;
+    const shelfBooks = (shelfList ?? []).reduce((n, sh) => n + sh.bookCount, 0);
+    return MASTER_METRICS_DATA.map((m, index) => {
+      const metric =
+        m.id === "metric-rak"
+          ? { ...m, title: "Lokasi Rak Fisik", value: String(shelfCount), unit: "Rak", badgeText: "Dari Database", description: `${shelfBooks} judul tertata di rak` }
+          : m;
       const targetTab = tabKeys[index];
       const isLayers = metric.icon === "layers";
       const isBuilding = metric.icon === "building";
@@ -102,7 +129,7 @@ export function useMasterData() {
         clickable: true,
       };
     });
-  }, [handleTabChange]);
+  }, [handleTabChange, shelfList]);
 
   // Filter update handler
   const handleFilterChange = useCallback(
@@ -145,6 +172,13 @@ export function useMasterData() {
   // Confirm Save (Create or Edit)
   const handleSaveItem = useCallback(
     (itemData: Omit<MasterItem, "id"> & { id?: string }) => {
+      if (itemData.type === "rak") {
+        saveShelf.mutate({
+          id: itemData.id ?? null,
+          data: { code: itemData.code, name: itemData.name, description: itemData.description || null },
+        });
+        return;
+      }
       if (itemData.id) {
         setItems((prev) =>
           prev.map((item) =>
@@ -165,18 +199,23 @@ export function useMasterData() {
         );
       }
     },
-    []
+    [saveShelf]
   );
 
   // Confirm Delete
   const handleConfirmDelete = useCallback(() => {
     if (!deleteItem) return;
+    if (deleteItem.type === "rak") {
+      deleteShelf.mutate(deleteItem.id);
+      setDeleteItem(null);
+      return;
+    }
     setItems((prev) => prev.filter((item) => item.id !== deleteItem.id));
     toast.success(
       `Entitas master "${deleteItem.name}" (${deleteItem.code}) berhasil dihapus.`
     );
     setDeleteItem(null);
-  }, [deleteItem]);
+  }, [deleteItem, deleteShelf]);
 
   // Export CSV handler
   const handleExportCSV = useCallback(() => {

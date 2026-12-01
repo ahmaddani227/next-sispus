@@ -2,8 +2,6 @@
 
 import * as React from "react"
 import { Search, X } from "lucide-react"
-import { TOPIC_FILTERS } from "../constants/catalog-data"
-import { CatalogFilterState } from "../types/catalog.types"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -11,7 +9,8 @@ import { cn } from "@/lib/utils"
 interface HeroSearchProps {
   searchQuery: string
   onSearchChange: (query: string) => void
-  onApplyTopic: (topicLabel: string, filter: Partial<CatalogFilterState>) => void
+  topics: { label: string; shelfId: string }[]
+  onApplyTopic: (topicLabel: string, shelfId: string) => void
   activeTopic: string
   onSubmitSearch: () => void
 }
@@ -19,6 +18,7 @@ interface HeroSearchProps {
 export function HeroSearch({
   searchQuery,
   onSearchChange,
+  topics,
   onApplyTopic,
   activeTopic,
   onSubmitSearch,
@@ -61,7 +61,7 @@ export function HeroSearch({
                 aria-label="Pencarian Buku"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Ketik judul buku, nama pengarang, atau nomor panggil..."
+                placeholder="Ketik judul buku, nama pengarang, atau no buku..."
                 className="w-full bg-transparent py-2.5 px-2 text-sm text-slate-900 dark:text-foreground placeholder:text-slate-400 dark:placeholder:text-muted-foreground border-none outline-none focus-visible:ring-0 focus-visible:ring-offset-0 shadow-none h-auto"
               />
               {searchQuery && (
@@ -85,14 +85,14 @@ export function HeroSearch({
           <span className="text-[11px] font-bold text-slate-400 dark:text-muted-foreground uppercase tracking-wider mr-1">
             Rekomendasi Topik:
           </span>
-          {TOPIC_FILTERS.map((topic) => {
+          {topics.map((topic) => {
             const isActive = activeTopic === topic.label
             return (
               <Button
                 key={topic.label}
                 type="button"
                 variant={isActive ? "default" : "ghost"}
-                onClick={() => onApplyTopic(topic.label, topic.filter)}
+                onClick={() => onApplyTopic(topic.label, topic.shelfId)}
                 className={cn(
                   "h-auto px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer",
                   isActive

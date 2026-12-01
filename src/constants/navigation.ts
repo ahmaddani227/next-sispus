@@ -25,6 +25,16 @@ export const adminNavSections: NavSection[] = [
         icon: "book-open",
       },
       {
+        label: "Rak & Lokasi",
+        href: "/dashboard/shelves",
+        icon: "map-pin",
+      },
+      {
+        label: "Import Buku",
+        href: "/dashboard/books/import",
+        icon: "file-up",
+      },
+      {
         label: "Manajemen Petugas",
         href: "/dashboard/users",
         icon: "users",

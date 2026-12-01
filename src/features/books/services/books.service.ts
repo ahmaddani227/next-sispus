@@ -1,0 +1,210 @@
+import { prisma } from "@/lib/prisma";
+import { AppError } from "@/lib/http/app-error";
+import type { AddCopiesInput, BookInput, BookQuery, CreateBookInput } from "../schemas/book.schema";
+import type { BookStats, BookSummary, ManualCopyStatus, ShelfRef } from "../types";
+import { COPY_PREFIX, generateCopyCodes } from "../utils/copy-code";
+import { summarizeCopies } from "../utils/stock";
+
+type BookWhere = NonNullable<NonNullable<Parameters<typeof prisma.book.findMany>[0]>["where"]>;
+
+export function buildBookWhere(q: Pick<BookQuery, "q" | "shelfId" | "availability"> & { status?: BookQuery["status"] }): BookWhere {
+  const and: BookWhere[] = [];
+  if (q.q) {
+    and.push({
+      OR: [
+        { title: { contains: q.q, mode: "insensitive" } },
+        { author: { contains: q.q, mode: "insensitive" } },
+        { copies: { some: { copyCode: { contains: q.q, mode: "insensitive" } } } },
+      ],
+    });
+  }
+  if (q.shelfId) and.push({ shelfId: q.shelfId });
+  if (q.status === "active") and.push({ isActive: true });
+  if (q.status === "inactive") and.push({ isActive: false });
+  if (q.availability === "available") and.push({ copies: { some: { status: "AVAILABLE" } } });
+  return and.length ? { AND: and } : {};
+}
+
+interface BookRow {
+  id: string;
+  title: string;
+  author: string | null;
+  edition: string | null;
+  publicationYear: number | null;
+  shelfId: string | null;
+  shelf: ShelfRef | null;
+  isActive?: boolean;
+  copies: { status: string; copyCode?: string }[];
+}
+
+export function toSummary(b: BookRow): BookSummary {
+  return {
+    id: b.id,
+    isActive: b.isActive !== false,
+    firstCopyCode: b.copies[0]?.copyCode ?? null,
+    title: b.title,
+    author: b.author,
+    edition: b.edition,
+    publicationYear: b.publicationYear,
+    shelfId: b.shelfId,
+    shelf: b.shelf ? { id: b.shelf.id, code: b.shelf.code, name: b.shelf.name } : null,
+    counts: summarizeCopies(b.copies),
+  };
+}
+
+const bookInclude = {
+  shelf: { select: { id: true, code: true, name: true } },
+  copies: { select: { status: true, copyCode: true }, orderBy: { copyCode: "asc" } },
+} as const;
+
+export async function listBooks(query: BookQuery) {
+  const where = buildBookWhere(query);
+  const [rows, total] = await Promise.all([
+    prisma.book.findMany({
+      where,
+      orderBy: [{ title: "asc" }, { id: "asc" }],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+      include: bookInclude,
+    }),
+    prisma.book.count({ where }),
+  ]);
+  return { items: rows.map(toSummary), total, page: query.page, pageSize: query.pageSize };
+}
+
+/** Statistik kartu ringkasan. Stok dihitung dari book_copies (PRD 8.2), bukan disimpan manual. */
+export async function getBookStats(): Promise<BookStats> {
+  const [titles, activeTitles, groups] = await Promise.all([
+    prisma.book.count(),
+    prisma.book.count({ where: { isActive: true } }),
+    prisma.bookCopy.groupBy({ by: ["status"], _count: { _all: true } }),
+  ]);
+  const n = (s: string) => groups.find((g) => g.status === s)?._count._all ?? 0;
+  const available = n("AVAILABLE");
+  const borrowed = n("BORROWED");
+  const damaged = n("DAMAGED");
+  const lost = n("LOST");
+  return { titles, activeTitles, copies: available + borrowed + damaged + lost, available, borrowed, damaged, lost };
+}
+
+/** Menonaktifkan/mengaktifkan judul. Data & eksemplar tidak dihapus agar histori peminjaman utuh. */
+export async function setBookActive(id: string, active: boolean) {
+  const book = await prisma.book.findUnique({ where: { id }, select: { id: true } });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+  await prisma.book.update({ where: { id }, data: { isActive: active } });
+  return { id, isActive: active };
+}
+
+export async function getBook(id: string) {
+  const book = await prisma.book.findUnique({
+    where: { id },
+    include: {
+      shelf: { select: { id: true, code: true, name: true } },
+      copies: { orderBy: { copyCode: "asc" } },
+    },
+  });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+  return { ...toSummary(book), copies: book.copies };
+}
+
+async function assertShelfExists(shelfId: string | null) {
+  if (!shelfId) return;
+  const shelf = await prisma.shelf.findUnique({ where: { id: shelfId }, select: { id: true } });
+  if (!shelf) throw new AppError(400, "Rak yang dipilih tidak ditemukan.");
+}
+
+export async function createBook(input: CreateBookInput) {
+  await assertShelfExists(input.shelfId);
+  return prisma.$transaction(async (tx) => {
+    const book = await tx.book.create({
+      data: {
+        title: input.title,
+        author: input.author,
+        edition: input.edition,
+        publicationYear: input.publicationYear,
+        shelfId: input.shelfId,
+        isActive: input.isActive,
+      },
+    });
+    if (input.initialCopies > 0) {
+      const existing = await tx.bookCopy.findMany({
+        where: { copyCode: { startsWith: COPY_PREFIX } },
+        select: { copyCode: true },
+      });
+      const codes = generateCopyCodes(existing.map((c) => c.copyCode), input.initialCopies);
+      await tx.bookCopy.createMany({ data: codes.map((copyCode) => ({ bookId: book.id, copyCode })) });
+    }
+    return book;
+  });
+}
+
+export async function updateBook(id: string, input: BookInput) {
+  const book = await prisma.book.findUnique({ where: { id }, select: { id: true } });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+  await assertShelfExists(input.shelfId);
+  return prisma.book.update({
+    where: { id },
+    data: {
+      title: input.title,
+      author: input.author,
+      edition: input.edition,
+      publicationYear: input.publicationYear,
+      shelfId: input.shelfId,
+    },
+  });
+}
+
+/** Buku yang sudah punya eksemplar tidak boleh dihapus agar histori peminjaman tetap utuh (PRD 19). */
+export async function deleteBook(id: string) {
+  const book = await prisma.book.findUnique({ where: { id }, select: { id: true } });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+  const copyCount = await prisma.bookCopy.count({ where: { bookId: id } });
+  if (copyCount > 0) {
+    throw new AppError(409, `Buku tidak dapat dihapus karena memiliki ${copyCount} eksemplar. Data eksemplar dipertahankan untuk histori.`);
+  }
+  await prisma.book.delete({ where: { id } });
+  return { deleted: true };
+}
+
+export async function listCopies(bookId: string) {
+  const book = await prisma.book.findUnique({ where: { id: bookId }, select: { id: true } });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+  return prisma.bookCopy.findMany({ where: { bookId }, orderBy: { copyCode: "asc" } });
+}
+
+export async function addCopies(bookId: string, input: AddCopiesInput) {
+  const book = await prisma.book.findUnique({ where: { id: bookId }, select: { id: true } });
+  if (!book) throw new AppError(404, "Buku tidak ditemukan.");
+
+  if (input.copyCode) {
+    const dup = await prisma.bookCopy.findUnique({ where: { copyCode: input.copyCode }, select: { id: true } });
+    if (dup) throw new AppError(409, `Kode eksemplar "${input.copyCode}" sudah dipakai.`);
+    const created = await prisma.bookCopy.create({ data: { bookId, copyCode: input.copyCode } });
+    return [created];
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.bookCopy.findMany({
+      where: { copyCode: { startsWith: COPY_PREFIX } },
+      select: { copyCode: true },
+    });
+    const codes = generateCopyCodes(existing.map((c) => c.copyCode), input.count);
+    await tx.bookCopy.createMany({ data: codes.map((copyCode) => ({ bookId, copyCode })) });
+    return tx.bookCopy.findMany({ where: { copyCode: { in: codes } }, orderBy: { copyCode: "asc" } });
+  });
+}
+
+/**
+ * Koreksi status eksemplar oleh petugas (AVAILABLE / DAMAGED / LOST).
+ * - BORROWED tidak bisa diatur manual: peminjaman/pengembalian adalah wewenang modul transaksi.
+ * - Eksemplar yang sedang dipinjam tidak bisa diubah; selesaikan lewat pengembalian.
+ */
+export async function updateCopyStatus(copyId: string, status: ManualCopyStatus) {
+  const copy = await prisma.bookCopy.findUnique({ where: { id: copyId } });
+  if (!copy) throw new AppError(404, "Eksemplar tidak ditemukan.");
+  if (copy.status === "BORROWED") {
+    throw new AppError(409, "Eksemplar sedang dipinjam. Proses lewat menu Pengembalian terlebih dahulu.");
+  }
+  if (copy.status === status) return copy;
+  return prisma.bookCopy.update({ where: { id: copyId }, data: { status } });
+}

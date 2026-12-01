@@ -1,69 +1,68 @@
+import type { BookSummary } from "../types";
+
 export type BookStatus = "active" | "inactive";
 
-/** Nilai enum book_copy_status di database */
-export type BookCopyStatus = "AVAILABLE" | "BORROWED" | "DAMAGED" | "LOST";
-
-/**
- * Merepresentasikan satu baris pada tabel book_copies.
- * Kolom: id, book_id, copy_code, status, created_at, updated_at
- */
-export interface BookCopyItem {
-  id: string;
-  bookId?: string;
-  copyCode: string;      // VARCHAR(100) UNIQUE — kode eksemplar fisik
-  status: BookCopyStatus;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
+/** Baris pada tabel Data Buku: ringkasan dari API + status aktif untuk tampilan. */
 export interface BookItem {
   id: string;
-  code: string;
-  isbn?: string;
   title: string;
-  author: string;
-  publisher: string;
-  edition?: string;
+  author: string | null;
+  edition: string | null;
   publicationYear: number | null;
-  categories: string[];
-  level: "MI" | "MTs" | "Umum";
-  shelfId: string;
-  shelfName: string;
-  pages?: string;
-  language?: "Indonesia" | "Arab" | "Inggris";
-  synopsis?: string;
+  shelfId: string | null;
+  shelfCode: string | null;
+  shelfName: string | null;
+  firstCopyCode: string | null;
   status: BookStatus;
   totalCopies: number;
   availableCopies: number;
   borrowedCopies: number;
-  copies?: BookCopyItem[];
+  damagedCopies: number;
+  lostCopies: number;
+}
+
+export function toBookItem(b: BookSummary): BookItem {
+  return {
+    id: b.id,
+    title: b.title,
+    author: b.author,
+    edition: b.edition,
+    publicationYear: b.publicationYear,
+    shelfId: b.shelfId,
+    shelfCode: b.shelf?.code ?? null,
+    shelfName: b.shelf?.name ?? null,
+    firstCopyCode: b.firstCopyCode,
+    status: b.isActive ? "active" : "inactive",
+    totalCopies: b.counts.total,
+    availableCopies: b.counts.available,
+    borrowedCopies: b.counts.borrowed,
+    damagedCopies: b.counts.damaged,
+    lostCopies: b.counts.lost,
+  };
 }
 
 export interface BookFilterState {
   search: string;
   status: "all" | "active" | "inactive";
-  shelf: string;
-  level: string;
-  category: string;
+  shelf: string; // "all" atau id rak
 }
 
+/** Data form tambah/edit buku (kolom tabel books + jumlah eksemplar awal saat tambah). */
 export interface BookFormData {
   id?: string;
   title: string;
   author?: string;
-  publisher?: string;
   edition?: string;
   publicationYear?: number | null;
   shelfId: string;
-  categories: string[];
+  initialCopies?: number;
+  /** Hanya saat tambah: false = simpan sebagai draf. */
+  isActive?: boolean;
 }
 
-export interface SpreadsheetPreviewItem {
+export interface ShelfOption {
+  id: string;
   code: string;
-  title: string;
-  isbn: string;
-  author: string;
-  shelf: string;
-  isValid: boolean;
-  notes?: string;
+  name: string;
+  description?: string | null;
 }

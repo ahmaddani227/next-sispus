@@ -1,5 +1,10 @@
+import { LibraryQueryProvider } from "@/components/library/query-provider";
 import { Home } from "@/features/home";
 
 export default function HomePage() {
-  return <Home />;
+  return (
+    <LibraryQueryProvider>
+      <Home />
+    </LibraryQueryProvider>
+  );
 }

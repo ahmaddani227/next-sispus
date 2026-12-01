@@ -3,17 +3,28 @@
 import { BookMarked, Layers, BookCheck, Clock } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 
+export interface CatalogStatsData {
+  titles: number
+  copies: number
+  available: number
+  borrowed: number
+}
+
 interface CatalogStatsProps {
+  stats?: CatalogStatsData
   onFilterAvailable: () => void
   onFilterBorrowed: () => void
   onResetAndScroll: () => void
 }
 
 export function CatalogStats({
+  stats,
   onFilterAvailable,
   onFilterBorrowed,
   onResetAndScroll,
 }: CatalogStatsProps) {
+  const n = (v?: number) => (v ?? 0).toLocaleString("id-ID")
+  const pct = stats && stats.copies > 0 ? (Math.round((stats.available / stats.copies) * 1000) / 10).toString() : "0"
   return (
     <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-6 z-10 relative">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -31,10 +42,10 @@ export function CatalogStats({
                 Total Koleksi Buku
               </span>
               <span className="text-2xl font-bold font-mono text-[#166534] dark:text-emerald-400 mt-0.5 group-hover:scale-105 transition-transform">
-                2.845
+                {n(stats?.titles)}
               </span>
               <span className="text-xs text-slate-400 dark:text-muted-foreground mt-0.5">
-                Koleksi Terverifikasi
+                {n(stats?.copies)} Eksemplar Fisik
               </span>
             </div>
             <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800/80 flex items-center justify-center text-[#166534] dark:text-emerald-400">
@@ -57,10 +68,10 @@ export function CatalogStats({
                 Siap Dipinjam di Rak
               </span>
               <span className="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-400 mt-0.5 group-hover:scale-105 transition-transform">
-                2.610
+                {n(stats?.available)}
               </span>
               <span className="text-xs text-emerald-600 dark:text-emerald-300 flex items-center gap-1.5 mt-0.5 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" /> 91.7% Stok Tersedia
+                <span className="w-2 h-2 rounded-full bg-emerald-500" /> {pct}% Stok Tersedia
               </span>
             </div>
             <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/60 dark:border-emerald-800/80 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
@@ -83,7 +94,7 @@ export function CatalogStats({
                 Sedang Dipinjam
               </span>
               <span className="text-2xl font-bold font-mono text-slate-700 dark:text-slate-200 mt-0.5 group-hover:scale-105 transition-transform">
-                235
+                {n(stats?.borrowed)}
               </span>
               <span className="text-xs text-slate-400 dark:text-muted-foreground mt-0.5">
                 Aktif dalam sirkulasi

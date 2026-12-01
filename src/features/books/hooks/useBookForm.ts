@@ -9,16 +9,12 @@ import { BookItem, BookFormData } from "../types/books.types";
 interface UseBookFormParams {
   open: boolean;
   bookToEdit: BookItem | null;
-  onSave: (formData: BookFormData) => void;
+  defaultShelfId: string;
+  onSave: (formData: BookFormData) => Promise<void> | void;
   onOpenChange: (open: boolean) => void;
 }
 
-export function useBookForm({
-  open,
-  bookToEdit,
-  onSave,
-  onOpenChange,
-}: UseBookFormParams) {
+export function useBookForm({ open, bookToEdit, defaultShelfId, onSave, onOpenChange }: UseBookFormParams) {
   const isEditing = Boolean(bookToEdit);
 
   const form = useForm<BookFormSchema>({
@@ -26,11 +22,11 @@ export function useBookForm({
     defaultValues: {
       title: "",
       author: "",
-      publisher: "",
       edition: "",
       publicationYear: new Date().getFullYear(),
-      shelfId: "Rak A1",
-      categories: [],
+      shelfId: defaultShelfId,
+      initialCopies: 1,
+      isActive: true,
     },
   });
 
@@ -43,94 +39,55 @@ export function useBookForm({
     formState: { errors, isSubmitting },
   } = form;
 
-  const selectedCategories = watch("categories") || [];
-  const selectedPublisher = watch("publisher") || "";
   const selectedShelfId = watch("shelfId") || "";
   const selectedYear = watch("publicationYear");
 
-  // Sinkronisasi data saat modal dibuka atau bookToEdit berubah
+  // Sinkronisasi data saat modal dibuka atau buku yang diedit berubah
   useEffect(() => {
-    if (open) {
-      if (bookToEdit) {
-        reset({
-          title: bookToEdit.title,
-          author: bookToEdit.author || "",
-          publisher: bookToEdit.publisher || "",
-          edition: bookToEdit.edition || "",
-          publicationYear: bookToEdit.publicationYear ?? new Date().getFullYear(),
-          shelfId: bookToEdit.shelfId || "Rak A1",
-          categories: bookToEdit.categories?.length ? bookToEdit.categories : [],
-        });
-      } else {
-        reset({
-          title: "",
-          author: "",
-          publisher: "",
-          edition: "",
-          publicationYear: new Date().getFullYear(),
-          shelfId: "Rak A1",
-          categories: [],
-        });
-      }
+    if (!open) return;
+    if (bookToEdit) {
+      reset({
+        title: bookToEdit.title,
+        author: bookToEdit.author || "",
+        edition: bookToEdit.edition || "",
+        publicationYear: bookToEdit.publicationYear,
+        shelfId: bookToEdit.shelfId || defaultShelfId,
+      });
+    } else {
+      reset({
+        title: "",
+        author: "",
+        edition: "",
+        publicationYear: new Date().getFullYear(),
+        shelfId: defaultShelfId,
+        initialCopies: 1,
+        isActive: true,
+      });
     }
-  }, [bookToEdit, open, reset]);
+  }, [bookToEdit, open, reset, defaultShelfId]);
 
-  // Handler toggle multi-kategori
-  const toggleCategory = useCallback(
-    (cat: string) => {
-      const nextCategories = selectedCategories.includes(cat)
-        ? selectedCategories.filter((c) => c !== cat)
-        : [...selectedCategories, cat];
-      setValue("categories", nextCategories, { shouldValidate: true });
-    },
-    [selectedCategories, setValue]
-  );
-
-  // Setters untuk input khusus (Searchable Select & Year Select)
-  const setPublisher = useCallback(
-    (val: string) => {
-      setValue("publisher", val, { shouldValidate: true });
-    },
-    [setValue]
-  );
-
-  const setShelfId = useCallback(
-    (val: string) => {
-      setValue("shelfId", val, { shouldValidate: true });
-    },
-    [setValue]
-  );
-
+  const setShelfId = useCallback((val: string) => setValue("shelfId", val, { shouldValidate: true }), [setValue]);
   const setPublicationYear = useCallback(
-    (year: number | null) => {
-      setValue("publicationYear", year, { shouldValidate: true });
-    },
-    [setValue]
+    (year: number | null) => setValue("publicationYear", year, { shouldValidate: true }),
+    [setValue],
   );
 
-  // Submit handler
-  const onSubmit = handleSubmit((data: BookFormSchema) => {
-    onSave({
-      id: bookToEdit?.id,
-      ...data,
-      publicationYear: data.publicationYear ?? null,
-    });
-    onOpenChange(false);
+  const submit = (asDraft: boolean) =>
+    handleSubmit(async (data: BookFormSchema) => {
+    try {
+      await onSave({
+        id: bookToEdit?.id,
+        ...data,
+        publicationYear: data.publicationYear ?? null,
+        isActive: asDraft ? false : (data.isActive ?? true),
+      });
+      onOpenChange(false);
+    } catch {
+      // Pesan error sudah ditampilkan oleh mutation (toast); modal tetap terbuka agar data tidak hilang.
+    }
   });
+  const onSubmit = submit(false);
+  const onSubmitDraft = submit(true);
 
-  return {
-    isEditing,
-    register,
-    errors,
-    isSubmitting,
-    selectedCategories,
-    selectedPublisher,
-    selectedShelfId,
-    selectedYear,
-    toggleCategory,
-    setPublisher,
-    setShelfId,
-    setPublicationYear,
-    onSubmit,
-  };
+  return { isEditing, register, errors, isSubmitting, selectedShelfId, selectedYear, isActive: watch("isActive") ?? true, setIsActive: (v: boolean) => setValue("isActive", v), setShelfId, setPublicationYear, onSubmit, onSubmitDraft };
 }

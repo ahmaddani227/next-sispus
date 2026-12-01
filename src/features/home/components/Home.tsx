@@ -2,8 +2,11 @@
 
 import {useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { SearchX, CheckCircle2, Info } from "lucide-react"
-import { Book, CatalogFilterState, BookRak } from "../types/catalog.types"
-import { INITIAL_FILTERS, MOCK_BOOKS } from "../constants/catalog-data"
+import { Book, CatalogFilterState } from "../types/catalog.types"
+import { INITIAL_FILTERS } from "../constants/catalog-data"
+import { mapBook, mapZone } from "../utils/map-book"
+import { useCatalogBooks, useCatalogShelves, useCatalogStats } from "@/features/catalog/hooks/use-catalog"
+import { useDebounce } from "@/hooks/use-debounce"
 import { CatalogHeader } from "./catalog-header"
 import { HeroSearch } from "./hero-search"
 import { CatalogStats } from "./catalog-stats"
@@ -34,6 +37,24 @@ export function Home() {
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const catalogSectionRef = useRef<HTMLElement>(null)
+
+  // Data dari database (API publik /api/catalog)
+  const search = useDebounce(filters.searchQuery.trim(), 300)
+  const booksQuery = useCatalogBooks({
+    q: search || undefined,
+    shelfId: filters.shelfId === "semua" ? undefined : filters.shelfId,
+    pageSize: 100,
+  })
+  const statsQuery = useCatalogStats()
+  const shelvesQuery = useCatalogShelves()
+  const zones = useMemo(() => (shelvesQuery.data ?? []).map(mapZone), [shelvesQuery.data])
+  const topics = useMemo(
+    () => [
+      { label: "Semua Koleksi", shelfId: "semua" },
+      ...zones.slice(0, 6).map((z) => ({ label: z.shortTitle, shelfId: z.id })),
+    ],
+    [zones]
+  )
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message)
@@ -74,12 +95,9 @@ export function Home() {
   }, [showToast])
 
   const handleApplyTopic = useCallback(
-    (topicLabel: string, topicFilter: Partial<CatalogFilterState>) => {
+    (topicLabel: string, shelfId: string) => {
       setActiveTopic(topicLabel)
-      setFilters((prev) => ({
-        ...prev,
-        ...topicFilter,
-      }))
+      setFilters((prev) => ({ ...prev, searchQuery: "", shelfId }))
       showToast(`Filter topik diterapkan: ${topicLabel}`)
       scrollToCatalog()
     },
@@ -92,8 +110,9 @@ export function Home() {
   }, [])
 
   const handleFilterByRack = useCallback(
-    (rackCode: BookRak, zoneTitle: string) => {
-      setFilters((prev) => ({ ...prev, rak: rackCode }))
+    (shelfId: string, zoneTitle: string) => {
+      setFilters((prev) => ({ ...prev, shelfId }))
+      setActiveTopic("")
       showToast(`Menampilkan koleksi di ${zoneTitle}`)
       scrollToCatalog()
     },
@@ -118,37 +137,16 @@ export function Home() {
     scrollToCatalog()
   }, [handleResetFilters, scrollToCatalog])
 
-  // Filter books logic
+  // Pencarian & rak difilter di server; status ketersediaan dan tahun difilter di sini.
   const filteredBooks = useMemo(() => {
-    const q = filters.searchQuery.toLowerCase().trim()
-
-    return MOCK_BOOKS.filter((book) => {
-      const matchSearch =
-        !q ||
-        book.title.toLowerCase().includes(q) ||
-        book.author.toLowerCase().includes(q) ||
-        book.callNumber.toLowerCase().includes(q) ||
-        book.publisher.toLowerCase().includes(q) ||
-        book.badgeLabel.toLowerCase().includes(q)
-
-      const matchJenjang = filters.jenjang === "semua" || book.jenjang === filters.jenjang
-      const matchKategori = filters.kategori === "semua" || book.kategori === filters.kategori
-      const matchRak = filters.rak === "semua" || book.rack === filters.rak
-      const matchStatus = filters.status === "semua" || book.status === filters.status
-      const matchFormat = filters.format === "semua" || book.format === filters.format
-      const matchTahun = filters.tahun === "semua" || book.tahunRange === filters.tahun
-
-      return (
-        matchSearch &&
-        matchJenjang &&
-        matchKategori &&
-        matchRak &&
-        matchStatus &&
-        matchFormat &&
-        matchTahun
+    return (booksQuery.data?.items ?? [])
+      .map(mapBook)
+      .filter(
+        (book) =>
+          (filters.status === "semua" || book.status === filters.status) &&
+          (filters.tahun === "semua" || book.tahunRange === filters.tahun)
       )
-    })
-  }, [filters])
+  }, [booksQuery.data, filters.status, filters.tahun])
 
   return (
     <div className="h-full w-full overflow-y-auto bg-slate-50 dark:bg-background text-foreground flex flex-col font-sans selection:bg-accent selection:text-accent-foreground scroll-smooth">
@@ -165,6 +163,7 @@ export function Home() {
         <HeroSearch
           searchQuery={filters.searchQuery}
           onSearchChange={(query) => handleFilterChange("searchQuery", query)}
+          topics={topics}
           onApplyTopic={handleApplyTopic}
           activeTopic={activeTopic}
           onSubmitSearch={scrollToCatalog}
@@ -172,6 +171,7 @@ export function Home() {
 
         {/* Quick Stats Banner */}
         <CatalogStats
+          stats={statsQuery.data}
           onFilterAvailable={handleFilterAvailable}
           onFilterBorrowed={handleFilterBorrowed}
           onResetAndScroll={handleResetAndScroll}
@@ -187,6 +187,7 @@ export function Home() {
             {/* Left Filter Sidebar */}
             <CatalogFilters
               filters={filters}
+              zones={zones}
               onFilterChange={handleFilterChange}
               onResetFilters={handleResetFilters}
             />
@@ -213,7 +214,19 @@ export function Home() {
               </Card>
 
               {/* Book Cards Grid */}
-              {filteredBooks.length > 0 ? (
+              {booksQuery.isLoading ? (
+                <Card className="bg-white dark:bg-card rounded-xl shadow-xs border-slate-200 dark:border-border">
+                  <CardContent className="p-10 text-center text-xs text-slate-500">Memuat katalog buku…</CardContent>
+                </Card>
+              ) : booksQuery.error ? (
+                <Card className="bg-white dark:bg-card rounded-xl shadow-xs border-rose-200">
+                  <CardContent className="p-10 text-center space-y-2">
+                    <p className="text-sm font-bold text-rose-700">Katalog belum dapat dimuat</p>
+                    <p className="text-xs text-slate-500">{(booksQuery.error as Error).message}</p>
+                    <Button type="button" size="sm" onClick={() => booksQuery.refetch()} className="text-xs">Coba Lagi</Button>
+                  </CardContent>
+                </Card>
+              ) : filteredBooks.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {filteredBooks.map((book) => (
                     <BookCard
@@ -232,8 +245,8 @@ export function Home() {
                     </div>
                     <h4 className="text-base font-bold text-slate-800 dark:text-foreground">Buku Belum Ditemukan</h4>
                     <p className="text-xs text-slate-500 dark:text-muted-foreground max-w-md mx-auto leading-relaxed">
-                      Coba periksa kembali ejaan kata kunci, kode buku, atau gunakan istilah umum seperti
-                      &quot;Fiqih&quot;, &quot;Kelas 5&quot;, atau kembalikan saringan Anda.
+                      Coba periksa kembali ejaan kata kunci atau gunakan istilah umum seperti
+                      judul, pengarang, atau no buku, atau kembalikan saringan Anda.
                     </p>
                     <Button
                       type="button"
@@ -264,6 +277,7 @@ export function Home() {
       <MapDialog
         open={isMapOpen}
         onOpenChange={setIsMapOpen}
+        zones={zones}
         onFilterByRack={handleFilterByRack}
       />
 

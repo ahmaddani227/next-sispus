@@ -45,7 +45,7 @@ export function BookDetailDialog({
       navigator.clipboard.writeText(book.callNumber)
     }
     setCopied(true)
-    onToast(`Kode Panggil ${book.callNumber} tersalin ke catatan.`)
+    onToast(`No Buku ${book.callNumber} tersalin ke catatan.`)
     if (copyTimerRef.current) {
       clearTimeout(copyTimerRef.current)
     }
@@ -88,7 +88,7 @@ export function BookDetailDialog({
               {book.title}
             </h2>
             <p className="text-xs text-slate-500 dark:text-muted-foreground mt-1">
-              {book.author} • {book.publisher} ({book.year})
+              {book.author}{book.edition ? ` • ${book.edition}` : ""} • Terbit {book.year}
             </p>
           </div>
 
@@ -97,7 +97,7 @@ export function BookDetailDialog({
             <CardContent className="p-4 space-y-1">
               <div className="flex items-center gap-2 text-[#166534] dark:text-emerald-400 text-sm font-bold">
                 <MapPin className="w-4 h-4 shrink-0" />
-                <span>{book.location}</span>
+                <span>📍 {book.location}</span>
               </div>
               <p className="text-xs text-slate-500 dark:text-muted-foreground">
                 Lokasi: Gedung Literasi Lt. 2. Harap catat nomor rak atau simpan kode panggil saat menuju ke lorong buku.
@@ -105,14 +105,20 @@ export function BookDetailDialog({
             </CardContent>
           </Card>
 
-          {/* Synopsis */}
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-slate-800 dark:text-foreground block">
-              Ringkasan Isi Buku:
-            </span>
-            <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed">
-              {book.synopsis}
-            </p>
+          {/* Ringkasan stok */}
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-muted/40">
+              <span className="block text-slate-500 dark:text-muted-foreground">Total Eksemplar</span>
+              <span className="font-bold text-slate-900 dark:text-foreground">{book.totalCopies}</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40">
+              <span className="block text-slate-500 dark:text-muted-foreground">Tersedia di Rak</span>
+              <span className="font-bold text-emerald-700 dark:text-emerald-400">{book.availableCopies}</span>
+            </div>
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-muted/40">
+              <span className="block text-slate-500 dark:text-muted-foreground">Tahun Terbit</span>
+              <span className="font-bold text-slate-900 dark:text-foreground">{book.year}</span>
+            </div>
           </div>
 
           <Separator className="bg-slate-100 dark:bg-border" />
