@@ -37,7 +37,7 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Peminjaman",
-        href: "#peminjaman",
+        href: "/dashboard/loans",
         icon: "arrow-up-right",
       },
       {
@@ -47,7 +47,7 @@ export const adminNavSections: NavSection[] = [
       },
       {
         label: "Perpanjangan",
-        href: "#perpanjangan",
+        href: "/dashboard/loan-extensions",
         icon: "refresh-cw",
       },
       {
