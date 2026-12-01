@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -90,15 +91,18 @@ export function ModalDialog({
           </div>
 
           {!hideClose && (
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer"
-              title="Tutup"
+            <DialogClose
+              render={
+                <button
+                  type="button"
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer"
+                  title="Tutup"
+                />
+              }
             >
-              <X className="w-5 h-5" />
+              <X className="size-5" />
               <span className="sr-only">Tutup</span>
-            </button>
+            </DialogClose>
           )}
         </DialogHeader>
 

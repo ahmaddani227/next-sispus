@@ -25,6 +25,16 @@ export const adminNavSections: NavSection[] = [
         icon: "book-open",
       },
       {
+        label: "Data Siswa",
+        href: "/dashboard/students",
+        icon: "users",
+      },
+      {
+        label: "Data Kelas",
+        href: "/dashboard/classes",
+        icon: "database",
+      },
+      {
         label: "Manajemen Petugas",
         href: "/dashboard/users",
         icon: "users",
@@ -42,7 +52,7 @@ export const adminNavSections: NavSection[] = [
       },
       {
         label: "Pengembalian",
-        href: "#pengembalian",
+        href: "/dashboard/returns",
         icon: "arrow-down-left",
       },
       {
@@ -62,7 +72,7 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Manajemen Kasus",
-        href: "#kasus",
+        href: "/dashboard/cases",
         icon: "alert-triangle",
       },
     ],

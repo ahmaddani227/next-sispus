@@ -73,6 +73,7 @@ async function main() {
     passwordPlain: string;
     role: UserRole;
     roleDescription: string;
+    status?: "ACTIVE" | "INACTIVE";
   }> = [
     {
       username: "admin",
@@ -80,6 +81,7 @@ async function main() {
       passwordPlain: "admin123",
       role: "ADMIN",
       roleDescription: "Admin / Kepala Perpustakaan",
+      status: "ACTIVE",
     },
     {
       username: "petugas",
@@ -87,33 +89,39 @@ async function main() {
       passwordPlain: "petugas123",
       role: "PETUGAS",
       roleDescription: "Petugas Perpustakaan",
+      status: "ACTIVE",
+    },
+    {
+      username: "petugas_nonaktif",
+      fullName: "Staf Perpustakaan Nonaktif",
+      passwordPlain: "petugas123",
+      role: "PETUGAS",
+      roleDescription: "Petugas Nonaktif (Testing)",
+      status: "INACTIVE",
     },
   ];
 
-  let petugasUserId: string | null = null;
+  console.log("\n Create test users:");
 
   for (const user of defaultUsers) {
     const passwordHash = await bcrypt.hash(user.passwordPlain, 10);
+    const userStatus = user.status || "ACTIVE";
 
     const createdOrUpdatedUser = await prisma.user.upsert({
       where: { username: user.username },
       update: {
         fullName: user.fullName,
         role: user.role,
-        status: "ACTIVE",
+        status: userStatus,
       },
       create: {
         username: user.username,
         passwordHash,
         fullName: user.fullName,
         role: user.role,
-        status: "ACTIVE",
+        status: userStatus,
       },
     });
-
-    if (user.username === "petugas") {
-      petugasUserId = createdOrUpdatedUser.id;
-    }
 
     console.log(
       `   ✔ [${createdOrUpdatedUser.role}] ${createdOrUpdatedUser.fullName} (${user.roleDescription})`
