@@ -47,17 +47,17 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Peminjaman",
-        href: "#peminjaman",
+        href: "/dashboard/loans",
         icon: "arrow-up-right",
       },
       {
         label: "Pengembalian",
-        href: "#pengembalian",
+        href: "/dashboard/returns",
         icon: "arrow-down-left",
       },
       {
         label: "Perpanjangan",
-        href: "#perpanjangan",
+        href: "/dashboard/loan-extensions",
         icon: "refresh-cw",
       },
       {
@@ -72,7 +72,7 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Manajemen Kasus",
-        href: "#kasus",
+        href: "/dashboard/cases",
         icon: "alert-triangle",
       },
     ],
