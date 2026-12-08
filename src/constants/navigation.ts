@@ -33,6 +33,14 @@ export const adminNavSections: NavSection[] = [
         label: "Import Buku",
         href: "/dashboard/books/import",
         icon: "file-up",
+        label: "Data Siswa",
+        href: "/dashboard/students",
+        icon: "users",
+      },
+      {
+        label: "Data Kelas",
+        href: "/dashboard/classes",
+        icon: "database",
       },
       {
         label: "Manajemen Petugas",
@@ -47,17 +55,17 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Peminjaman",
-        href: "#peminjaman",
+        href: "/dashboard/loans",
         icon: "arrow-up-right",
       },
       {
         label: "Pengembalian",
-        href: "#pengembalian",
+        href: "/dashboard/returns",
         icon: "arrow-down-left",
       },
       {
         label: "Perpanjangan",
-        href: "#perpanjangan",
+        href: "/dashboard/loan-extensions",
         icon: "refresh-cw",
       },
       {
@@ -72,7 +80,7 @@ export const adminNavSections: NavSection[] = [
     items: [
       {
         label: "Manajemen Kasus",
-        href: "#kasus",
+        href: "/dashboard/cases",
         icon: "alert-triangle",
       },
     ],

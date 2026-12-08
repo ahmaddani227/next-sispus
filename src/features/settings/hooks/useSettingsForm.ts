@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -12,10 +12,15 @@ import { DEFAULT_SETTINGS } from "../constants/settings.constants";
 
 export function useSettingsForm(initialValues: SystemSettingsValues) {
   const router = useRouter();
+  const [isMounted, setIsMounted] = useState(false);
   const [values, setValues] = useState<SystemSettingsValues>(initialValues);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isSaving, startSaveTransition] = useTransition();
   const [isResetting, startResetTransition] = useTransition();
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const isDirty =
     values.MAX_ACTIVE_LOANS !== initialValues.MAX_ACTIVE_LOANS ||
@@ -67,5 +72,6 @@ export function useSettingsForm(initialValues: SystemSettingsValues) {
     handleChange,
     handleSave,
     handleConfirmReset,
+    isMounted,
   };
 }

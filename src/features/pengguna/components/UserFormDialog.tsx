@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -257,17 +258,20 @@ export function UserFormDialog({
 
           {/* Footer */}
           <DialogFooter className="pt-3 border-t border-border flex-row justify-between gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isLoading}
-              onClick={() => onOpenChange(false)}
-              className="gap-1.5 text-xs border-border text-muted-foreground hover:text-foreground"
+            <DialogClose
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoading}
+                  className="gap-1.5 text-xs border-border text-muted-foreground hover:text-foreground"
+                />
+              }
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="size-3.5" />
               Batal
-            </Button>
+            </DialogClose>
             <div className="flex items-center gap-2.5">
               <Button
                 type="submit"

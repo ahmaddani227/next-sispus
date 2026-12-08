@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -113,16 +114,19 @@ export function ConfirmDialog({
         </div>
 
         <DialogFooter className="p-4 border-t border-border flex items-center justify-center gap-3 bg-muted/40">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isLoading}
-            className="text-xs font-semibold"
+          <DialogClose
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isLoading}
+                className="text-xs font-semibold"
+              />
+            }
           >
             {cancelLabel}
-          </Button>
+          </DialogClose>
           <Button
             type="button"
             size="sm"
