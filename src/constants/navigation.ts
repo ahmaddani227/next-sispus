@@ -32,7 +32,9 @@ export const adminNavSections: NavSection[] = [
       {
         label: "Import Buku",
         href: "/dashboard/books/import",
-        icon: "file-up",
+        icon: "file-up"
+      },
+      {
         label: "Data Siswa",
         href: "/dashboard/students",
         icon: "users",
