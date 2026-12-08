@@ -1,12 +1,10 @@
-import { BooksManagement } from "@/features/books";
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Manajemen Data Buku - SIPUS Ar-Rasyid",
-  description:
-    "Manajemen katalog buku, bibliografi, lokasi rak, status eksemplar fisik, barcode & RFID perpustakaan madrasah.",
-};
+import { LibraryQueryProvider } from "@/components/library/query-provider";
+import { BooksManagement } from "@/features/books/components/BooksManagement";
 
 export default function BooksPage() {
-  return <BooksManagement />;
+  return (
+    <LibraryQueryProvider>
+      <BooksManagement />
+    </LibraryQueryProvider>
+  );
 }

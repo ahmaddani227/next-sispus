@@ -11,9 +11,10 @@ import { useBooksManagement } from "../hooks/useBooksManagement";
 
 export function BooksManagement() {
   const {
-    books,
+    books, total, page, totalPages, pageSize, setPage,
+    isLoading, error, refetch,
     filters,
-    filteredBooks,
+    shelfOptions,
     metricItems,
     isFormOpen,
     setIsFormOpen,
@@ -34,8 +35,6 @@ export function BooksManagement() {
     handleToggleStatusClick,
     handleConfirmStatusChange,
     handleSaveBook,
-    handleUpdateCopies,
-    handleImportSuccess,
   } = useBooksManagement();
 
   return (
@@ -54,6 +53,7 @@ export function BooksManagement() {
         </h2>
         <BookFilterBar
           filters={filters}
+          shelfOptions={shelfOptions}
           onFilterChange={handleFilterChange}
           onResetFilter={handleResetFilter}
           onOpenImportModal={() => setIsImportOpen(true)}
@@ -67,8 +67,15 @@ export function BooksManagement() {
           Daftar Buku dan Eksemplar
         </h2>
         <BooksTable
-          books={filteredBooks}
-          totalAll={books.length}
+          books={books}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          totalPages={totalPages}
+          isLoading={isLoading}
+          error={error}
+          onPageChange={setPage}
+          onRetry={() => refetch()}
           onEdit={handleEditBook}
           onOpenCopies={handleOpenCopies}
           onToggleStatus={handleToggleStatusClick}
@@ -81,6 +88,7 @@ export function BooksManagement() {
         open={isFormOpen}
         onOpenChange={setIsFormOpen}
         bookToEdit={editingBook}
+        shelfOptions={shelfOptions}
         onSave={handleSaveBook}
       />
 
@@ -89,14 +97,12 @@ export function BooksManagement() {
         open={isCopiesOpen}
         onOpenChange={setIsCopiesOpen}
         book={selectedBookForCopies}
-        onUpdateCopies={handleUpdateCopies}
       />
 
       {/* Modal Fitur Import Excel/CSV */}
       <BookImportDialog
         open={isImportOpen}
         onOpenChange={setIsImportOpen}
-        onSuccessImport={handleImportSuccess}
       />
 
       {/* Modal Konfirmasi Status Aktivasi / Deaktivasi */}

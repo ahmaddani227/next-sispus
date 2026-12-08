@@ -1,3 +1,4 @@
+import { LibraryQueryProvider } from "@/components/library/query-provider";
 import { MasterData } from "@/features/master-data";
 import type { Metadata } from "next";
 
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function MasterDataPage() {
-  return <MasterData />;
+  return (
+    <LibraryQueryProvider>
+      <MasterData />
+    </LibraryQueryProvider>
+  );
 }

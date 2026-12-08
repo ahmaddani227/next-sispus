@@ -22,7 +22,14 @@ import { BookItem } from "../types/books.types";
 
 interface BooksTableProps {
   books: BookItem[];
-  totalAll: number;
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  isLoading?: boolean;
+  error?: Error | null;
+  onPageChange: (page: number) => void;
+  onRetry?: () => void;
   onEdit: (book: BookItem) => void;
   onOpenCopies: (book: BookItem) => void;
   onToggleStatus: (book: BookItem) => void;
@@ -31,7 +38,14 @@ interface BooksTableProps {
 
 export function BooksTable({
   books,
-  totalAll,
+  total,
+  page,
+  pageSize,
+  totalPages,
+  isLoading,
+  error,
+  onPageChange,
+  onRetry,
   onEdit,
   onOpenCopies,
   onToggleStatus,
@@ -47,7 +61,7 @@ export function BooksTable({
           <div className="text-xs font-semibold text-slate-500 dark:text-muted-foreground">
             Total:{" "}
             <span className="text-emerald-800 dark:text-emerald-400 font-bold">
-              {books.length}
+              {total}
             </span>{" "}
             Judul Terkatalog
           </div>
@@ -60,8 +74,8 @@ export function BooksTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-12 text-center">NO</TableHead>
-              <TableHead className="w-44">Kode Buku & Isbn</TableHead>
-              <TableHead>JUDUL BUKU & KATEGORI</TableHead>
+              <TableHead className="w-44">NO BUKU</TableHead>
+              <TableHead>JUDUL BUKU & PENGARANG</TableHead>
               <TableHead className="w-44">LOKASI RAK</TableHead>
               <TableHead className="w-44">STATUS & EKSEMPLAR</TableHead>
               <TableHead className="text-right w-56">AKSI</TableHead>
@@ -69,12 +83,30 @@ export function BooksTable({
           </TableHeader>
 
           <TableBody>
-            {books.length === 0 ? (
+            {error ? (
+              <TableEmptyState
+                asTableRow
+                colSpan={6}
+                title="Gagal memuat data buku"
+                description={error.message}
+                action={
+                  <Button type="button" variant="outline" size="sm" onClick={onRetry} className="text-xs font-semibold cursor-pointer">
+                    Coba Lagi
+                  </Button>
+                }
+              />
+            ) : isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-12 text-center text-xs text-slate-400">
+                  Memuat data buku dari database…
+                </TableCell>
+              </TableRow>
+            ) : books.length === 0 ? (
               <TableEmptyState
                 asTableRow
                 colSpan={6}
                 title="Tidak ada buku yang sesuai dengan filter pencarian"
-                description="Silakan ubah kata kunci pencarian atau sesuaikan opsi filter status, rak, jenjang, dan kategori."
+                description="Silakan ubah kata kunci pencarian atau sesuaikan opsi filter status dan lokasi rak. Buku baru bisa ditambahkan lewat tombol Tambah Buku Baru."
                 action={
                   <Button
                     type="button"
@@ -102,10 +134,10 @@ export function BooksTable({
                   >
                     {/* No */}
                     <TableCell className="text-center font-semibold text-slate-400 dark:text-slate-500">
-                      {index + 1}
+                      {(page - 1) * pageSize + index + 1}
                     </TableCell>
 
-                    {/* Kode & ISBN */}
+                    {/* No Buku (kode eksemplar pertama) */}
                     <TableCell>
                       <div className="flex flex-col gap-0.5">
                         <span
@@ -116,15 +148,11 @@ export function BooksTable({
                               : "text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/60 dark:border-emerald-800"
                           )}
                         >
-                          {book.code}
+                          {book.firstCopyCode ?? "—"}
                         </span>
-                        {book.isbn ? (
+                        {book.totalCopies > 1 && (
                           <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
-                            ISBN {book.isbn}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-slate-300 dark:text-slate-600 font-mono italic">
-                            Tanpa ISBN
+                            +{book.totalCopies - 1} eksemplar lain
                           </span>
                         )}
                       </div>
@@ -142,26 +170,14 @@ export function BooksTable({
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                        {book.categories.map((cat) => (
-                          <Badge
-                            key={cat}
-                            variant="outline"
-                            size="sm"
-                            className="text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
-                          >
-                            {cat}
-                          </Badge>
-                        ))}
-                        {book.level && (
-                          <Badge
-                            variant="neutral"
-                            size="sm"
-                            className="text-[11px] font-medium text-slate-600 dark:text-slate-300"
-                          >
-                            {book.level}
+                      <div className="text-[11px] text-slate-500 dark:text-muted-foreground mt-1">
+                        {book.shelfName && (
+                          <Badge variant="outline" size="sm" className="mr-1.5 text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">
+                            {book.shelfName}
                           </Badge>
                         )}
+                        {book.author ?? "Pengarang tidak diketahui"}
+                        {book.publicationYear ? ` • ${book.publicationYear}` : ""}
                       </div>
                     </TableCell>
 
@@ -174,7 +190,7 @@ export function BooksTable({
                             isInactive ? "bg-slate-400 dark:bg-slate-500" : "bg-emerald-600 dark:bg-emerald-400"
                           )}
                         />
-                        {book.shelfName || book.shelfId}
+                        {book.shelfCode ? `${book.shelfCode} (${book.shelfName})` : "Belum ada rak"}
                       </span>
                     </TableCell>
 
@@ -202,6 +218,7 @@ export function BooksTable({
                         )}
                       >
                         {book.availableCopies} Tersedia • {book.borrowedCopies} Pinjam
+                        {book.damagedCopies + book.lostCopies > 0 && ` • ${book.damagedCopies + book.lostCopies} Rusak/Hilang`}
                       </div>
                     </TableCell>
 
@@ -251,8 +268,11 @@ export function BooksTable({
 
       {/* Pagination Footer */}
       <TablePagination
-        currentCount={books.length}
-        totalCount={totalAll}
+        currentRange={total === 0 ? "0" : `${(page - 1) * pageSize + 1} - ${(page - 1) * pageSize + books.length}`}
+        totalCount={total}
+        currentPage={page}
+        totalPages={totalPages}
+        onPageChange={onPageChange}
         itemLabel="buku"
       />
     </TableCard>

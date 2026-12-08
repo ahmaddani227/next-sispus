@@ -35,7 +35,7 @@ export function BookStatusDialog({
           <>
             Apakah Anda yakin ingin menonaktifkan data buku{" "}
             <strong className="text-slate-900 dark:text-foreground font-bold">
-              {book.title} ({book.code})
+              {book.title}
             </strong>{" "}
             dari sirkulasi? Buku yang dinonaktifkan tidak dapat dipinjam oleh
             siswa maupun dewan guru.

@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
 import { Eye, MapPin, CalendarX } from "lucide-react"
 import { Book } from "../types/catalog.types"
 import { Badge } from "@/components/ui/badge"
@@ -53,16 +52,11 @@ export const BookCard = React.memo(function BookCard({ book, onSelect }: BookCar
 
         {/* Cover Image & Metadata */}
         <div className="flex gap-3.5 pt-1">
-          <div className="w-20 h-28 bg-slate-100 dark:bg-slate-800 shrink-0 rounded-lg overflow-hidden shadow-xs relative">
-            <Image
-              src={book.coverUrl}
-              alt={book.title}
-              fill
-              unoptimized
-              sizes="80px"
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-            />
-            <div className="absolute bottom-0 inset-x-0 bg-[#166534]/95 dark:bg-emerald-950/95 py-0.5 text-center font-mono text-[11px] text-white dark:text-emerald-200 font-bold z-10">
+          <div className="w-20 h-28 shrink-0 rounded-lg overflow-hidden shadow-xs relative bg-gradient-to-br from-emerald-700 to-emerald-900 dark:from-emerald-800 dark:to-emerald-950 flex items-center justify-center p-1.5">
+            <span className="text-white/90 text-[11px] font-bold leading-tight text-center line-clamp-4 mb-4">
+              {book.title}
+            </span>
+            <div className="absolute bottom-0 inset-x-0 bg-[#166534]/95 dark:bg-emerald-950/95 py-0.5 text-center font-mono text-[11px] text-white dark:text-emerald-200 font-bold z-10 truncate px-1">
               {book.callNumber}
             </div>
           </div>
@@ -75,7 +69,7 @@ export const BookCard = React.memo(function BookCard({ book, onSelect }: BookCar
               {book.author}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Penerbit: {book.publisher} ({book.year})
+              {book.edition ? `${book.edition} • ` : ""}Terbit {book.year}
             </p>
 
             <div className="mt-2 text-xs">
