@@ -131,6 +131,21 @@ export interface TablePaginationProps {
   className?: string;
 }
 
+/** Daftar nomor halaman: selalu halaman 1 & terakhir, plus tetangga halaman aktif; celah ditandai "…". */
+function getPageItems(current: number, total: number): Array<number | "…"> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set<number>([1, total, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((n) => pages.add(n));
+  if (current >= total - 2) [total - 3, total - 2, total - 1].forEach((n) => pages.add(n));
+  const sorted = [...pages].filter((n) => n >= 1 && n <= total).sort((x, y) => x - y);
+  const out: Array<number | "…"> = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push("…");
+    out.push(n);
+  });
+  return out;
+}
+
 export function TablePagination({
   currentCount,
   totalCount,
@@ -174,27 +189,33 @@ export function TablePagination({
           Sebelumnya
         </Button>
 
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 px-3 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800"
-        >
-          {currentPage}
-        </Button>
-
-        {totalPages > 1 && (
-          <>
+        {getPageItems(currentPage, totalPages).map((item, idx) =>
+          item === "…" ? (
+            <span key={`gap-${idx}`} className="px-1 text-slate-400">
+              …
+            </span>
+          ) : item === currentPage ? (
             <Button
+              key={item}
+              type="button"
+              size="sm"
+              aria-current="page"
+              className="h-8 px-3 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800"
+            >
+              {item}
+            </Button>
+          ) : (
+            <Button
+              key={item}
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => onPageChange?.(2)}
+              onClick={() => onPageChange?.(item)}
               className="h-8 px-3 text-xs bg-white dark:bg-card text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border-slate-200 dark:border-border"
             >
-              2
+              {item}
             </Button>
-            {totalPages > 2 && <span className="px-1 text-slate-400">...</span>}
-          </>
+          )
         )}
 
         <Button
