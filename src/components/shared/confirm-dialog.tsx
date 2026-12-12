@@ -21,12 +21,14 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
   description: React.ReactNode;
+  children?: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: ConfirmDialogVariant;
   icon?: React.ReactNode;
   onConfirm: () => void;
   isLoading?: boolean;
+  closeOnConfirm?: boolean;
   className?: string;
 }
 
@@ -59,12 +61,14 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
+  children,
   confirmLabel,
   cancelLabel = "Batal",
   variant = "danger",
   icon,
   onConfirm,
   isLoading = false,
+  closeOnConfirm = true,
   className,
 }: ConfirmDialogProps) {
   const currentVariant = variantStyles[variant];
@@ -79,11 +83,13 @@ export function ConfirmDialog({
 
   const handleConfirm = () => {
     onConfirm();
-    onOpenChange(false);
+    if (closeOnConfirm) {
+      onOpenChange(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => { if (!isLoading) onOpenChange(v); }}>
       <DialogContent
         hideClose
         className={cn(
@@ -111,6 +117,8 @@ export function ConfirmDialog({
               {description}
             </DialogDescription>
           </DialogHeader>
+
+          {children && <div className="text-left pt-1">{children}</div>}
         </div>
 
         <DialogFooter className="p-4 border-t border-border flex items-center justify-center gap-3 bg-muted/40">

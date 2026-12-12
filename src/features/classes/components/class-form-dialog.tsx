@@ -3,7 +3,7 @@
 import { useEffect, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   createClassAction,
   updateClassAction,
@@ -54,8 +54,6 @@ export function ClassFormDialog({
     }
   }, [open, initialData, reset]);
 
-  if (!open) return null;
-
   const onSubmit = (values: CreateClassInput) => {
     const parsed = createClassSchema.safeParse(values);
     if (!parsed.success) {
@@ -86,28 +84,17 @@ export function ClassFormDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              {isEdit ? "Edit Data Kelas" : "Tambah Kelas Baru"}
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              {isEdit
-                ? "Perbarui informasi rombel kelas."
-                : "Tambahkan rombel kelas baru untuk MI / MTs."}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Tutup dialog"
-          >
-            <X className="h-5 w-5" />
-          </button>
+    <Dialog open={open} onOpenChange={(v) => { if (!isPending) onOpenChange(v); }}>
+      <DialogContent className="max-w-md p-6">
+        <div className="mb-1">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white pr-6">
+            {isEdit ? "Edit Data Kelas" : "Tambah Kelas Baru"}
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {isEdit
+              ? "Perbarui informasi rombel kelas."
+              : "Tambahkan rombel kelas baru untuk MI / MTs."}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -191,7 +178,7 @@ export function ClassFormDialog({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

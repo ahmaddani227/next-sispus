@@ -14,7 +14,6 @@ import {
 import type {
   CreateLoanInput,
   QuickCreateStudentInput,
-  ReturnLoanDetailInput,
   UpdateLoanDetailInput,
 } from "../schemas/loans.schema";
 import type {
@@ -533,128 +532,6 @@ export async function updateLoanDetail(input: UpdateLoanDetailInput): Promise<vo
       where: { id: detailId },
       data: { bookCopyId, dueDate: nextDueDate },
     });
-  });
-}
-
-export async function returnLoanDetail(
-  input: ReturnLoanDetailInput,
-): Promise<{ lateDays: number; sanctionCreated: boolean; obligationCreated: boolean }> {
-  const { detailId, returnCondition, problemType, replacementType, description } = input;
-  const todayYmd = getJakartaTodayYmd();
-  const todayDate = ymdToUtcDate(todayYmd);
-  const now = new Date();
-
-  return prisma.$transaction(async (tx) => {
-    const detail = await tx.loanTransactionDetail.findUnique({
-      where: { id: detailId },
-      select: {
-        id: true,
-        loanTransactionId: true,
-        bookCopyId: true,
-        dueDate: true,
-        status: true,
-        loanTransaction: { select: { studentId: true } },
-      },
-    });
-
-    if (!detail) {
-      throw new AppError(404, "Detail peminjaman tidak ditemukan.");
-    }
-    if (detail.status !== "BORROWED") {
-      throw new AppError(409, "Buku ini sudah diproses pengembalian sebelumnya.");
-    }
-
-    const dueYmd = dateToYmd(detail.dueDate);
-    const lateDays = Math.max(0, diffYmdDays(dueYmd, todayYmd));
-
-    if (returnCondition === "GOOD") {
-      await tx.loanTransactionDetail.update({
-        where: { id: detail.id },
-        data: {
-          status: "RETURNED",
-          returnedAt: now,
-          returnCondition: "GOOD",
-          problemType: null,
-          lateDays,
-        },
-      });
-
-      await tx.bookCopy.update({
-        where: { id: detail.bookCopyId },
-        data: { status: "AVAILABLE" },
-      });
-    } else {
-      const finalProblemType = problemType!;
-      const finalReplacementType =
-        finalProblemType === "LOST" ? "REPLACE_BOOK" : replacementType!;
-
-      await tx.loanTransactionDetail.update({
-        where: { id: detail.id },
-        data: {
-          status: finalProblemType,
-          returnedAt: now,
-          returnCondition: "PROBLEM",
-          problemType: finalProblemType,
-          lateDays,
-        },
-      });
-
-      await tx.bookCopy.update({
-        where: { id: detail.bookCopyId },
-        data: { status: finalProblemType },
-      });
-
-      await tx.replacementObligation.create({
-        data: {
-          studentId: detail.loanTransaction.studentId,
-          loanTransactionDetailId: detail.id,
-          type: finalReplacementType,
-          description:
-            description?.trim() ||
-            (finalProblemType === "LOST"
-              ? "Buku hilang saat dipinjam siswa."
-              : "Buku rusak saat pengembalian."),
-          status: "PENDING",
-        },
-      });
-    }
-
-    let sanctionCreated = false;
-    if (lateDays > 0) {
-      const endYmd = addDaysToYmd(todayYmd, lateDays - 1);
-      await tx.sanction.create({
-        data: {
-          studentId: detail.loanTransaction.studentId,
-          loanTransactionDetailId: detail.id,
-          type: "LATE_RETURN",
-          reason: `Terlambat mengembalikan buku selama ${lateDays} hari (jatuh tempo ${formatIndonesianYmd(
-            dueYmd,
-          )}).`,
-          lateDays,
-          startDate: todayDate,
-          endDate: ymdToUtcDate(endYmd),
-          status: "ACTIVE",
-        },
-      });
-      sanctionCreated = true;
-    }
-
-    const remainingBorrowed = await tx.loanTransactionDetail.count({
-      where: { loanTransactionId: detail.loanTransactionId, status: "BORROWED" },
-    });
-
-    if (remainingBorrowed === 0) {
-      await tx.loanTransaction.update({
-        where: { id: detail.loanTransactionId },
-        data: { status: "COMPLETED" },
-      });
-    }
-
-    return {
-      lateDays,
-      sanctionCreated,
-      obligationCreated: returnCondition === "PROBLEM",
-    };
   });
 }
 

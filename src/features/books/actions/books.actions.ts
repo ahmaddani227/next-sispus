@@ -16,6 +16,7 @@ import {
   addCopies,
   createBook,
   deleteBook,
+  deleteBookCopy,
   getBook,
   getBookStats,
   listBooks,
@@ -39,7 +40,6 @@ import type {
 
 function revalidateBookPaths() {
   revalidatePath("/dashboard/books");
-  revalidatePath("/dashboard/books/import");
   revalidatePath("/dashboard/shelves");
   revalidatePath("/");
 }
@@ -160,6 +160,18 @@ export async function setCopyStatusAction(
       createdAt: updated.createdAt instanceof Date ? updated.createdAt.toISOString() : String(updated.createdAt),
       updatedAt: updated.updatedAt instanceof Date ? updated.updatedAt.toISOString() : String(updated.updatedAt),
     };
+  });
+}
+
+export async function deleteBookCopyAction(
+  copyId: string,
+): Promise<ActionResult<{ deleted: boolean; copyCode: string }>> {
+  return runAction(async () => {
+    await requireActionRole();
+    const id = assertUuid(copyId, "Eksemplar");
+    const result = await deleteBookCopy(id);
+    revalidateBookPaths();
+    return result;
   });
 }
 

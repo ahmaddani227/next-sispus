@@ -18,6 +18,7 @@ import type {
 } from "../schemas/loan-extensions.schema";
 import type {
   ExtensionCandidateItem,
+  ExtensionHistoryDetail,
   ExtensionHistoryItem,
   ExtensionStatsSummary,
   LoanExtensionsPageData,
@@ -250,7 +251,9 @@ export async function getLoanExtensionsPageData(): Promise<LoanExtensionsPageDat
       plusDays,
       reason: ext.reason || "-",
       extendedByName: ext.extender.fullName,
+      loanStatus: ext.loanTransactionDetail.status,
       canModifyOrCancel,
+      canDeleteCompleted: ext.loanTransactionDetail.status !== "BORROWED",
     };
   });
 
@@ -425,4 +428,113 @@ export async function cancelLoanExtension(id: string): Promise<void> {
       where: { id: ext.id },
     });
   });
+}
+
+export async function getLoanExtensionDetail(id: string): Promise<ExtensionHistoryDetail> {
+  const ext = await prisma.loanExtension.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      previousDueDate: true,
+      newDueDate: true,
+      reason: true,
+      createdAt: true,
+      extender: { select: { fullName: true } },
+      loanTransactionDetail: {
+        select: {
+          loanTransactionId: true,
+          status: true,
+          returnedAt: true,
+          bookCopy: {
+            select: {
+              copyCode: true,
+              book: {
+                select: {
+                  title: true,
+                  author: true,
+                  shelf: { select: { code: true, name: true } },
+                },
+              },
+            },
+          },
+          loanTransaction: {
+            select: {
+              loanDate: true,
+              student: {
+                select: {
+                  nis: true,
+                  fullName: true,
+                  class: { select: { name: true, academicYear: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!ext) {
+    throw new AppError(404, "Detail histori perpanjangan tidak ditemukan di database.");
+  }
+
+  const detail = ext.loanTransactionDetail;
+  const loanDateYmd = dateToYmd(detail.loanTransaction.loanDate);
+  const previousDueDateYmd = dateToYmd(ext.previousDueDate);
+  const newDueDateYmd = dateToYmd(ext.newDueDate);
+  const createdYmd = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(ext.createdAt);
+  const shelf = detail.bookCopy.book.shelf;
+
+  return {
+    id: ext.id,
+    transactionCode: buildTrxCode(loanDateYmd, detail.loanTransactionId),
+    studentName: detail.loanTransaction.student.fullName,
+    studentNis: detail.loanTransaction.student.nis,
+    studentClass: detail.loanTransaction.student.class?.name ?? "Tanpa Kelas",
+    academicYear: detail.loanTransaction.student.class?.academicYear ?? "-",
+    bookTitle: detail.bookCopy.book.title,
+    bookAuthor: detail.bookCopy.book.author || "Pengarang Tidak Tercatat",
+    copyCode: detail.bookCopy.copyCode,
+    shelfLabel: shelf ? `${shelf.code} (${shelf.name})` : "Belum Ditetapkan",
+    loanDateYmd,
+    returnedAtLabel: detail.returnedAt
+      ? formatIndonesianYmd(dateToYmd(detail.returnedAt), false)
+      : null,
+    loanStatus: detail.status,
+    previousDueDateYmd,
+    newDueDateYmd,
+    plusDays: diffYmdDays(previousDueDateYmd, newDueDateYmd),
+    reason: ext.reason || "-",
+    extendedByName: ext.extender.fullName,
+    createdAtLabel: formatIndonesianYmd(createdYmd, false),
+    createdTimeLabel: formatWibTime(ext.createdAt),
+  };
+}
+
+export async function deleteCompletedLoanExtensionHistory(id: string): Promise<void> {
+  const ext = await prisma.loanExtension.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      loanTransactionDetail: { select: { status: true } },
+    },
+  });
+
+  if (!ext) {
+    throw new AppError(404, "Data histori perpanjangan tidak ditemukan.");
+  }
+
+  if (ext.loanTransactionDetail.status === "BORROWED") {
+    throw new AppError(
+      409,
+      "Peminjaman masih aktif (BORROWED). Gunakan tombol Batalkan Perpanjangan untuk membatalkan perpanjangan aktif.",
+    );
+  }
+
+  await prisma.loanExtension.delete({ where: { id: ext.id } });
 }

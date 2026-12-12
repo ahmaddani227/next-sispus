@@ -7,6 +7,7 @@ import {
   addBookCopiesAction,
   createBookAction,
   deleteBookAction,
+  deleteBookCopyAction,
   getBookDetailAction,
   getBooksAction,
   getBookStatsAction,
@@ -243,6 +244,28 @@ export function useSetCopyStatus() {
   );
 
   return { mutate, mutateAsync, isPending };
+}
+
+export function useDeleteCopy() {
+  const [isPending, setIsPending] = useState(false);
+
+  const mutateAsync = useCallback(async (copyId: string) => {
+    setIsPending(true);
+    try {
+      const res = await deleteBookCopyAction(copyId);
+      if (!res.success) {
+        toast.error(res.error);
+        throw new Error(res.error);
+      }
+      toast.success(`Eksemplar ${res.data.copyCode} berhasil dihapus`);
+      emitRefresh("books", "catalog");
+      return res.data;
+    } finally {
+      setIsPending(false);
+    }
+  }, []);
+
+  return { mutateAsync, isPending };
 }
 
 export function useSetBookActive() {

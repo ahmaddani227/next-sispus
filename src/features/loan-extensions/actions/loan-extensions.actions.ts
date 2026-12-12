@@ -11,11 +11,16 @@ import {
 } from "../schemas/loan-extensions.schema";
 import {
   cancelLoanExtension,
+  deleteCompletedLoanExtensionHistory,
   extendLoan,
+  getLoanExtensionDetail,
   getLoanExtensionsPageData,
   updateLoanExtensionReason,
 } from "../services/loan-extensions.service";
-import type { LoanExtensionsPageData } from "../types/loan-extensions.types";
+import type {
+  ExtensionHistoryDetail,
+  LoanExtensionsPageData,
+} from "../types/loan-extensions.types";
 
 export type ActionResponse<T = unknown> = {
   success: boolean;
@@ -130,6 +135,53 @@ export async function cancelLoanExtensionAction(id: string): Promise<ActionRespo
     return {
       success: false,
       error: error instanceof Error ? error.message : "Gagal membatalkan perpanjangan.",
+    };
+  }
+}
+
+export async function getLoanExtensionDetailAction(
+  id: string,
+): Promise<ActionResponse<ExtensionHistoryDetail>> {
+  try {
+    await requireStaffSession();
+
+    const parsed = deleteLoanExtensionSchema.safeParse({ id });
+    if (!parsed.success) {
+      return { success: false, error: "ID histori perpanjangan tidak valid." };
+    }
+
+    const data = await getLoanExtensionDetail(parsed.data.id);
+    return { success: true, data };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Gagal memuat detail histori perpanjangan.",
+    };
+  }
+}
+
+export async function deleteLoanExtensionHistoryAction(id: string): Promise<ActionResponse> {
+  try {
+    await requireStaffSession();
+
+    const parsed = deleteLoanExtensionSchema.safeParse({ id });
+    if (!parsed.success) {
+      return { success: false, error: "ID histori perpanjangan tidak valid." };
+    }
+
+    await deleteCompletedLoanExtensionHistory(parsed.data.id);
+    revalidatePath("/dashboard/loan-extensions");
+
+    return {
+      success: true,
+      message: "Data histori perpanjangan berhasil dihapus permanen.",
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Gagal menghapus histori perpanjangan.",
     };
   }
 }

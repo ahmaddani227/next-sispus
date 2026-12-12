@@ -8,8 +8,8 @@ import {
   ShieldAlert,
   ShieldCheck,
   User,
-  X,
 } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { StudentDetailItem } from "../types/students.types";
 
 interface StudentDetailDialogProps {
@@ -45,17 +45,15 @@ export function StudentDetailDialog({
   isLoading = false,
   onEdit,
 }: StudentDetailDialogProps) {
-  if (!open) return null;
-
   const remainingQuota = student
     ? Math.max(0, student.maxActiveLoans - student.activeLoansCount)
     : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl gap-0 p-0">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4 pr-12 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
               <User className="h-5 w-5" />
@@ -71,14 +69,6 @@ export function StudentDetailDialog({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Tutup dialog"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
         {/* Body */}
@@ -387,7 +377,7 @@ export function StudentDetailDialog({
             </button>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

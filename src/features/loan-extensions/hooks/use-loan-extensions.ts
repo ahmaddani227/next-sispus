@@ -10,13 +10,16 @@ import {
 } from "@/lib/circulation/circulation-utils";
 import {
   cancelLoanExtensionAction,
+  deleteLoanExtensionHistoryAction,
   extendLoanAction,
+  getLoanExtensionDetailAction,
   getLoanExtensionsPageDataAction,
   updateLoanExtensionReasonAction,
 } from "../actions/loan-extensions.actions";
 import type {
   ExtensionCandidateItem,
   ExtensionFilterState,
+  ExtensionHistoryDetail,
   ExtensionHistoryItem,
   ExtensionModalState,
   ExtensionModalType,
@@ -67,11 +70,15 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
 
   const [selectedHistory, setSelectedHistory] =
     useState<ExtensionHistoryItem | null>(null);
+  const [historyDetail, setHistoryDetail] =
+    useState<ExtensionHistoryDetail | null>(null);
+  const [isLoadingHistoryDetail, setIsLoadingHistoryDetail] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const [isExtending, startExtendTransition] = useTransition();
   const [isUpdatingHistory, startUpdateHistoryTransition] = useTransition();
   const [isCancellingHistory, startCancelHistoryTransition] = useTransition();
+  const [isDeletingHistory, startDeleteHistoryTransition] = useTransition();
 
   const applyPageData = useCallback((data: LoanExtensionsPageData) => {
     setRows(data.candidates);
@@ -166,6 +173,23 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
   const closeModal = useCallback(() => {
     setModal({ type: null, id: null });
     setSelectedHistory(null);
+    setHistoryDetail(null);
+  }, []);
+
+  const openHistoryDetail = useCallback((item: ExtensionHistoryItem) => {
+    setSelectedHistory(item);
+    setHistoryDetail(null);
+    setModal({ type: "historyDetail", id: item.id });
+    setIsLoadingHistoryDetail(true);
+    getLoanExtensionDetailAction(item.id).then((res) => {
+      setIsLoadingHistoryDetail(false);
+      if (!res.success || !res.data) {
+        toast.error(res.error || "Gagal memuat detail perpanjangan.");
+        setModal({ type: null, id: null });
+        return;
+      }
+      setHistoryDetail(res.data);
+    });
   }, []);
 
   const openEditHistory = useCallback((item: ExtensionHistoryItem) => {
@@ -176,6 +200,11 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
   const openCancelHistory = useCallback((item: ExtensionHistoryItem) => {
     setSelectedHistory(item);
     setModal({ type: "cancelHistory", id: item.id });
+  }, []);
+
+  const openDeleteHistory = useCallback((item: ExtensionHistoryItem) => {
+    setSelectedHistory(item);
+    setModal({ type: "deleteHistory", id: item.id });
   }, []);
 
   // Create Extension (DB)
@@ -247,6 +276,23 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
     });
   }, [selectedHistory, closeModal, refreshData]);
 
+  // Delete Completed Loan Extension History (DB)
+  const handleConfirmDeleteHistory = useCallback(() => {
+    if (!selectedHistory) return;
+
+    startDeleteHistoryTransition(async () => {
+      const res = await deleteLoanExtensionHistoryAction(selectedHistory.id);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus histori perpanjangan.");
+        return;
+      }
+
+      toast.success(res.message);
+      closeModal();
+      await refreshData();
+    });
+  }, [selectedHistory, closeModal, refreshData]);
+
   return {
     rows,
     hist,
@@ -260,19 +306,25 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
     modal,
     modalCandidate,
     selectedHistory,
+    historyDetail,
+    isLoadingHistoryDetail,
     isScannerOpen,
     setIsScannerOpen,
     isExtending,
     isUpdatingHistory,
     isCancellingHistory,
+    isDeletingHistory,
     handleFilterChange,
     handleResetFilters,
     openModal,
     closeModal,
+    openHistoryDetail,
     openEditHistory,
     openCancelHistory,
+    openDeleteHistory,
     applyExtension,
     handleUpdateHistoryReason,
     handleConfirmCancelHistory,
+    handleConfirmDeleteHistory,
   };
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
+import { BookOpen, RotateCw } from "lucide-react";
 import { HeaderBanner } from "@/components/shared/header-banner";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { BarcodeScannerDialog } from "@/components/shared/barcode-scanner-dialog";
 import { Button } from "@/components/ui/button";
 import { formatIndonesianYmd } from "@/lib/circulation/circulation-utils";
 import { ExtensionStatsCards } from "./extension-stats-cards";
@@ -14,7 +15,7 @@ import { ExtensionDetailDialog } from "./extension-detail-dialog";
 import { ExtensionConfirmDialog } from "./extension-confirm-dialog";
 import { ExtensionFormDialog } from "./extension-form-dialog";
 import { ExtensionHistoryEditDialog } from "./extension-history-edit-dialog";
-import { ExtensionScannerDialog } from "./extension-scanner-dialog";
+import { ExtensionHistoryDetailDialog } from "./extension-history-detail-dialog";
 import { useLoanExtensions } from "../hooks/use-loan-extensions";
 import type { LoanExtensionsPageData } from "../types/loan-extensions.types";
 
@@ -38,20 +39,26 @@ export function LoanExtensionsManagement({
     modal,
     modalCandidate,
     selectedHistory,
+    historyDetail,
+    isLoadingHistoryDetail,
     isScannerOpen,
     setIsScannerOpen,
     isExtending,
     isUpdatingHistory,
     isCancellingHistory,
+    isDeletingHistory,
     handleFilterChange,
     handleResetFilters,
     openModal,
     closeModal,
+    openHistoryDetail,
     openEditHistory,
     openCancelHistory,
+    openDeleteHistory,
     applyExtension,
     handleUpdateHistoryReason,
     handleConfirmCancelHistory,
+    handleConfirmDeleteHistory,
   } = useLoanExtensions(initialData);
 
   return (
@@ -125,8 +132,10 @@ export function LoanExtensionsManagement({
         </h2>
         <ExtensionHistoryTable
           history={hist}
+          onViewHistoryDetail={openHistoryDetail}
           onEditHistory={openEditHistory}
           onCancelHistory={openCancelHistory}
+          onDeleteHistory={openDeleteHistory}
         />
       </section>
 
@@ -164,6 +173,13 @@ export function LoanExtensionsManagement({
         }
       />
 
+      <ExtensionHistoryDetailDialog
+        open={modal.type === "historyDetail"}
+        onOpenChange={(open) => !open && closeModal()}
+        detail={historyDetail}
+        isLoading={isLoadingHistoryDetail}
+      />
+
       <ExtensionHistoryEditDialog
         open={modal.type === "editHistory"}
         onOpenChange={(open) => !open && closeModal()}
@@ -190,10 +206,34 @@ export function LoanExtensionsManagement({
         onConfirm={handleConfirmCancelHistory}
       />
 
-      <ExtensionScannerDialog
+      <ConfirmDialog
+        open={modal.type === "deleteHistory"}
+        onOpenChange={(open) => !open && closeModal()}
+        title="Hapus Histori Perpanjangan?"
+        description={
+          selectedHistory
+            ? `Data histori perpanjangan buku "${selectedHistory.judul}" (${selectedHistory.kode}) oleh ${selectedHistory.nama} akan dihapus permanen dari database.`
+            : ""
+        }
+        confirmLabel="Hapus Histori"
+        variant="danger"
+        isLoading={isDeletingHistory}
+        onConfirm={handleConfirmDeleteHistory}
+      />
+
+      <BarcodeScannerDialog
         open={isScannerOpen}
         onOpenChange={setIsScannerOpen}
-        onSearchBarcode={(code) => {
+        title="Pindai Barcode Buku / Kartu Siswa"
+        description="Gunakan pemindai barcode USB atau ketik kode eksemplar fisik secara manual."
+        inputLabel="Kode Barcode Eksemplar atau NIS/NIP"
+        placeholder="Contoh: BK-BHS-0012 atau 0098412911..."
+        helperText="Arahkan scanner USB ke label barcode pada halaman depan buku fisik atau kartu anggota."
+        quickCodeIcon={<BookOpen className="w-3.5 h-3.5 text-emerald-600" />}
+        quickCodes={["BC-0211-02", "BC-0098-02", "202407018", "202407029"]}
+        successDescription="Menampilkan data eksemplar terkait perpanjangan."
+        submitLabel="Cari Eksemplar"
+        onScan={(code) => {
           handleFilterChange({ search: code });
         }}
       />

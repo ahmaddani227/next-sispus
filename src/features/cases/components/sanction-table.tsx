@@ -1,6 +1,7 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -26,6 +27,7 @@ interface SanctionTableProps {
   totalPages: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  onDelete: (item: SanctionItem) => void;
 }
 
 export function SanctionTable({
@@ -35,6 +37,7 @@ export function SanctionTable({
   totalPages,
   pageSize,
   onPageChange,
+  onDelete,
 }: SanctionTableProps) {
   const start = (page - 1) * pageSize;
   const end = Math.min(start + items.length, total);
@@ -60,13 +63,14 @@ export function SanctionTable({
               <TableHead className="py-3.5 px-4 text-center">TERLAMBAT</TableHead>
               <TableHead className="py-3.5 px-4">MASA SKORSING</TableHead>
               <TableHead className="py-3.5 px-4">STATUS</TableHead>
+              <TableHead className="py-3.5 px-4 text-center">AKSI</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-border text-xs text-foreground">
             {items.length === 0 ? (
               <TableEmptyState
                 asTableRow
-                colSpan={6}
+                colSpan={7}
                 title="Belum ada data skorsing"
                 description="Skorsing akan muncul di sini ketika ada buku yang dikembalikan terlambat."
               />
@@ -99,6 +103,22 @@ export function SanctionTable({
                   </TableCell>
                   <TableCell className="py-3.5 px-4">
                     <SanctionStatusBadge status={s.status} />
+                  </TableCell>
+                  <TableCell className="py-3.5 px-4 text-center">
+                    {s.status === "COMPLETED" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-xs"
+                        onClick={() => onDelete(s)}
+                        title="Hapus riwayat skorsing selesai"
+                        className="w-7 h-7 text-rose-700 hover:bg-rose-50 border-rose-200 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))

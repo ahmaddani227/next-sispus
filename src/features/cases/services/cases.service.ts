@@ -184,3 +184,41 @@ export async function resolveObligation(
     }
   });
 }
+
+export async function deleteObligation(id: string): Promise<void> {
+  const obligation = await prisma.replacementObligation.findUnique({
+    where: { id },
+    select: { id: true, status: true },
+  });
+
+  if (!obligation) {
+    throw new AppError(404, "Data kewajiban tidak ditemukan.");
+  }
+  if (obligation.status === "PENDING") {
+    throw new AppError(
+      409,
+      "Kewajiban berstatus PENDING belum diverifikasi dan tidak dapat dihapus.",
+    );
+  }
+
+  await prisma.replacementObligation.delete({ where: { id } });
+}
+
+export async function deleteSanction(id: string): Promise<void> {
+  const sanction = await prisma.sanction.findUnique({
+    where: { id },
+    select: { id: true, status: true },
+  });
+
+  if (!sanction) {
+    throw new AppError(404, "Data skorsing tidak ditemukan.");
+  }
+  if (sanction.status === "ACTIVE") {
+    throw new AppError(
+      409,
+      "Skorsing yang masih aktif tidak dapat dihapus sampai masa skorsing berakhir.",
+    );
+  }
+
+  await prisma.sanction.delete({ where: { id } });
+}

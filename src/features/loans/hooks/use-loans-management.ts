@@ -10,7 +10,6 @@ import {
   createQuickStudentAction,
   deleteLoanDetailAction,
   getLoansPageDataAction,
-  returnLoanDetailAction,
   updateLoanDetailAction,
 } from "../actions/loans.actions";
 import type {
@@ -20,7 +19,6 @@ import type {
   LoanFilterState,
   LoanFormData,
   LoanItem,
-  LoanReturnData,
   LoansPageData,
   LoansStatsSummary,
   QuickStudentInput,
@@ -75,7 +73,6 @@ export function useLoansManagement(
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(initialTrigger > 0);
   const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
-  const [isReturnOpen, setIsReturnOpen] = useState<boolean>(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState<boolean>(false);
   const [isScannerOpen, setIsScannerOpen] = useState<boolean>(false);
   const [selectedLoan, setSelectedLoan] = useState<LoanItem | null>(
@@ -85,7 +82,6 @@ export function useLoansManagement(
   // Loading transitions
   const [isSaving, startSaveTransition] = useTransition();
   const [isUpdating, startUpdateTransition] = useTransition();
-  const [isReturning, startReturnTransition] = useTransition();
   const [isDeleting, startDeleteTransition] = useTransition();
   const [isCreatingStudent, startStudentTransition] = useTransition();
 
@@ -262,11 +258,6 @@ export function useLoansManagement(
     setIsEditOpen(true);
   }, []);
 
-  const handleOpenReturn = useCallback((item: LoanItem) => {
-    setSelectedLoan(item);
-    setIsReturnOpen(true);
-  }, []);
-
   const handleOpenDelete = useCallback((item: LoanItem) => {
     setSelectedLoan(item);
     setIsDeleteOpen(true);
@@ -301,23 +292,6 @@ export function useLoansManagement(
 
         toast.success(res.message);
         setIsEditOpen(false);
-        await refreshData();
-      });
-    },
-    [refreshData]
-  );
-
-  const handleProcessReturn = useCallback(
-    (returnData: LoanReturnData) => {
-      startReturnTransition(async () => {
-        const res = await returnLoanDetailAction(returnData);
-        if (!res.success) {
-          toast.error(res.error || "Gagal memproses pengembalian buku.");
-          return;
-        }
-
-        toast.success(res.message);
-        setIsReturnOpen(false);
         await refreshData();
       });
     },
@@ -392,8 +366,6 @@ export function useLoansManagement(
     setIsDetailOpen,
     isEditOpen,
     setIsEditOpen,
-    isReturnOpen,
-    setIsReturnOpen,
     isDeleteOpen,
     setIsDeleteOpen,
     isScannerOpen,
@@ -402,18 +374,15 @@ export function useLoansManagement(
     // Loading flags
     isSaving,
     isUpdating,
-    isReturning,
     isDeleting,
     isCreatingStudent,
     // Handlers
     handleOpenCreate,
     handleOpenDetail,
     handleOpenEdit,
-    handleOpenReturn,
     handleOpenDelete,
     handleCreateLoan,
     handleUpdateLoan,
-    handleProcessReturn,
     handleConfirmDelete,
     handleQuickCreateStudent,
     handlePrintSlip,

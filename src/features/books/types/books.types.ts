@@ -47,6 +47,7 @@ export interface BookCopy {
   status: CopyStatus;
   createdAt: string;
   updatedAt: string;
+  canDelete?: boolean;
 }
 
 export interface BookDetail extends BookSummary {

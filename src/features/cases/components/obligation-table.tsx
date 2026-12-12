@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, BookX } from "lucide-react";
+import { BadgeCheck, BookX, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -28,6 +28,7 @@ interface ObligationTableProps {
   pageSize: number;
   onPageChange: (page: number) => void;
   onResolve: (item: ObligationItem) => void;
+  onDelete: (item: ObligationItem) => void;
 }
 
 export function ObligationTable({
@@ -38,6 +39,7 @@ export function ObligationTable({
   pageSize,
   onPageChange,
   onResolve,
+  onDelete,
 }: ObligationTableProps) {
   const start = (page - 1) * pageSize;
   const end = Math.min(start + items.length, total);
@@ -118,13 +120,22 @@ export function ObligationTable({
                         type="button"
                         size="sm"
                         onClick={() => onResolve(o)}
-                        className="gap-1.5 text-xs font-bold bg-emerald-800 hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-800 text-white"
+                        className="gap-1.5 text-xs font-bold bg-emerald-800 hover:bg-emerald-900 dark:bg-emerald-700 dark:hover:bg-emerald-800 text-white cursor-pointer"
                       >
                         <BadgeCheck className="w-3.5 h-3.5" />
                         Verifikasi
                       </Button>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-xs"
+                        onClick={() => onDelete(o)}
+                        title="Hapus riwayat kewajiban terverifikasi"
+                        className="w-7 h-7 text-rose-700 hover:bg-rose-50 border-rose-200 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/50 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
                     )}
                   </TableCell>
                 </TableRow>

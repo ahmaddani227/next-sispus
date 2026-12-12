@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Printer, Plus, QrCode } from "lucide-react";
-import { toast } from "sonner";
+import { Plus, QrCode, Trash2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { BookItem } from "../types/books.types";
+import { BookItem, type BookCopy } from "../types/books.types";
 import { MANUAL_COPY_STATUSES, type CopyStatus, type ManualCopyStatus } from "../types/books.types";
-import { useAddCopies, useBook, useSetCopyStatus } from "../hooks/use-books";
+import { useAddCopies, useBook, useDeleteCopy, useSetCopyStatus } from "../hooks/use-books";
 import { generateCopyCodes } from "../utils/copy-code";
 
 type Tile = "all" | "AVAILABLE" | "BORROWED" | "PROBLEM";
@@ -34,9 +34,11 @@ export function BookCopiesDialog({ open, onOpenChange, book }: BookCopiesDialogP
   const { data: detail, isLoading } = useBook(open && book ? book.id : null);
   const addCopies = useAddCopies();
   const setStatus = useSetCopyStatus();
+  const deleteCopy = useDeleteCopy();
   const [tile, setTile] = useState<Tile>("all");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
+  const [copyToDelete, setCopyToDelete] = useState<BookCopy | null>(null);
 
   const copies = useMemo(() => detail?.copies ?? [], [detail]);
   const nextCode = useMemo(() => generateCopyCodes(copies.map((c) => c.copyCode), 1)[0], [copies]);
@@ -92,21 +94,9 @@ export function BookCopiesDialog({ open, onOpenChange, book }: BookCopiesDialogP
       title="Manajemen Eksemplar Fisik & Barcode"
       description={`Kelola copy fisik buku: ${book.title} (Total: ${counts.total} Eksemplar)`}
       footer={
-        <>
-          <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="text-xs font-semibold mr-auto">
-            Tutup
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => toast.success(`Memproses cetak ${copies.length} label barcode eksemplar.`)}
-            className="gap-1.5 text-xs font-semibold cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            Cetak Semua Label Barcode Eksemplar
-          </Button>
-        </>
+        <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} className="text-xs font-semibold cursor-pointer">
+          Tutup
+        </Button>
       }
     >
       <div className="p-5 space-y-4 text-xs">
@@ -214,16 +204,6 @@ export function BookCopiesDialog({ open, onOpenChange, book }: BookCopiesDialogP
                         </td>
                         <td className="py-2.5 px-3">
                           <div className="flex items-center justify-end gap-2">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              title="Cetak Label Barcode"
-                              onClick={() => toast.success(`Memproses cetak label: ${c.copyCode}`)}
-                              className="text-slate-500 hover:text-emerald-700"
-                            >
-                              <Printer className="w-4 h-4" />
-                            </Button>
                             {c.status === "BORROWED" ? (
                               <span className="text-[11px] text-slate-400 w-32 text-right">Diatur modul peminjaman</span>
                             ) : (
@@ -241,6 +221,23 @@ export function BookCopiesDialog({ open, onOpenChange, book }: BookCopiesDialogP
                                 </SelectContent>
                               </Select>
                             )}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              disabled={!c.canDelete || deleteCopy.isPending}
+                              title={
+                                c.canDelete
+                                  ? `Hapus eksemplar ${c.copyCode}`
+                                  : c.status === "BORROWED"
+                                    ? "Eksemplar sedang dipinjam"
+                                    : "Tidak dapat dihapus karena memiliki riwayat peminjaman"
+                              }
+                              onClick={() => setCopyToDelete(c)}
+                              className="text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-35 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -252,6 +249,31 @@ export function BookCopiesDialog({ open, onOpenChange, book }: BookCopiesDialogP
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(copyToDelete)}
+        onOpenChange={(v) => {
+          if (!v) setCopyToDelete(null);
+        }}
+        title="Hapus Eksemplar Fisik?"
+        description={
+          copyToDelete
+            ? `Eksemplar "${copyToDelete.copyCode}" akan dihapus secara permanen dari inventaris buku ini. Tindakan ini tidak dapat dibatalkan.`
+            : ""
+        }
+        confirmLabel="Hapus Eksemplar"
+        variant="danger"
+        isLoading={deleteCopy.isPending}
+        onConfirm={async () => {
+          if (!copyToDelete) return;
+          try {
+            await deleteCopy.mutateAsync(copyToDelete.id);
+            setCopyToDelete(null);
+          } catch {
+            // toast ditampilkan oleh mutation
+          }
+        }}
+      />
     </ModalDialog>
   );
 }

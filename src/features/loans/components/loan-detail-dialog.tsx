@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Printer, ArrowDownLeft, ShieldCheck, AlertTriangle } from "lucide-react";
+import { Eye, Printer, ShieldCheck, AlertTriangle } from "lucide-react";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ interface LoanDetailDialogProps {
   loan: LoanItem | null;
   settings: CirculationSettings;
   onPrintSlip: (loan: LoanItem) => void;
-  onOpenReturn: (loan: LoanItem) => void;
 }
 
 export function LoanDetailDialog({
@@ -23,7 +22,6 @@ export function LoanDetailDialog({
   loan,
   settings,
   onPrintSlip,
-  onOpenReturn,
 }: LoanDetailDialogProps) {
   if (!loan) return null;
 
@@ -78,19 +76,6 @@ export function LoanDetailDialog({
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak Slip Bukti Pinjam</span>
             </Button>
-            {loan.status === "BORROWED" && (
-              <Button
-                type="button"
-                onClick={() => {
-                  onOpenChange(false);
-                  onOpenReturn(loan);
-                }}
-                className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-xs cursor-pointer"
-              >
-                <ArrowDownLeft className="w-4 h-4" />
-                <span>Proses Pengembalian Buku</span>
-              </Button>
-            )}
           </div>
         </div>
       }

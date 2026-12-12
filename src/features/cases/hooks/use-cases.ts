@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  deleteObligationAction,
+  deleteSanctionAction,
   getCasesAction,
   resolveObligationAction,
 } from "../actions/cases.actions";
@@ -12,6 +14,7 @@ import type {
   CasesTab,
   ObligationItem,
   ResolveObligationValues,
+  SanctionItem,
 } from "../types/cases.types";
 
 export const CASES_PAGE_SIZE = 10;
@@ -25,7 +28,10 @@ export function useCases(initialData: CasesData) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [resolving, setResolving] = useState<ObligationItem | null>(null);
+  const [deletingObligation, setDeletingObligation] = useState<ObligationItem | null>(null);
+  const [deletingSanction, setDeletingSanction] = useState<SanctionItem | null>(null);
   const [isResolving, startResolveTransition] = useTransition();
+  const [isDeleting, startDeleteTransition] = useTransition();
 
   const refresh = useCallback(async () => {
     const res = await getCasesAction();
@@ -121,6 +127,36 @@ export function useCases(initialData: CasesData) {
     [resolving, refresh]
   );
 
+  const confirmDeleteObligation = useCallback(() => {
+    if (!deletingObligation) return;
+    const id = deletingObligation.id;
+    startDeleteTransition(async () => {
+      const res = await deleteObligationAction(id);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus data kewajiban.");
+        return;
+      }
+      toast.success(res.message);
+      setDeletingObligation(null);
+      await refresh();
+    });
+  }, [deletingObligation, refresh]);
+
+  const confirmDeleteSanction = useCallback(() => {
+    if (!deletingSanction) return;
+    const id = deletingSanction.id;
+    startDeleteTransition(async () => {
+      const res = await deleteSanctionAction(id);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus data skorsing.");
+        return;
+      }
+      toast.success(res.message);
+      setDeletingSanction(null);
+      await refresh();
+    });
+  }, [deletingSanction, refresh]);
+
   return {
     tab,
     searchQuery,
@@ -132,13 +168,20 @@ export function useCases(initialData: CasesData) {
     pagedSanctions,
     pagedObligations,
     resolving,
+    deletingObligation,
+    deletingSanction,
     isResolving,
+    isDeleting,
     setPage,
     setResolving,
+    setDeletingObligation,
+    setDeletingSanction,
     changeTab,
     changeSearch,
     changeStatus,
     resetFilters,
     submitResolve,
+    confirmDeleteObligation,
+    confirmDeleteSanction,
   };
 }

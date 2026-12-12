@@ -11,8 +11,10 @@ import {
   CheckCircle2,
   UserPlus,
   Loader2,
+  X,
 } from "lucide-react";
 import { ModalDialog } from "@/components/shared/modal-dialog";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,13 +78,11 @@ function LoanCreateForm({
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     students.find((s) => s.canBorrow)?.id ?? students[0]?.id ?? ""
   );
-  const [copySearch, setCopySearch] = useState("");
-  const [selectedCopyIds, setSelectedCopyIds] = useState<string[]>(
-    availableCopies[0]?.id ? [availableCopies[0].id] : []
+  const [selectedBookId, setSelectedBookId] = useState<string>(
+    availableCopies[0]?.bookId ?? ""
   );
-  const [durationDays, setDurationDays] = useState<number>(
-    settings.DEFAULT_LOAN_DAYS
-  );
+  const [selectedCopyIds, setSelectedCopyIds] = useState<string[]>([]);
+  const durationDays = settings.DEFAULT_LOAN_DAYS;
 
   // Quick student form toggle
   const [showQuickStudent, setShowQuickStudent] = useState(
@@ -111,16 +111,47 @@ function LoanCreateForm({
     [students, filteredStudents, selectedStudentId]
   );
 
-  const filteredCopies = useMemo(() => {
-    const q = copySearch.toLowerCase().trim();
-    if (!q) return availableCopies;
-    return availableCopies.filter(
-      (c) =>
-        c.copyCode.toLowerCase().includes(q) ||
-        c.title.toLowerCase().includes(q) ||
-        c.author.toLowerCase().includes(q)
-    );
-  }, [availableCopies, copySearch]);
+  // Kelompokkan eksemplar AVAILABLE berdasarkan judul buku
+  const bookGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        bookId: string;
+        title: string;
+        author: string;
+        shelfName: string;
+        copies: BookCopyCandidate[];
+      }
+    >();
+    for (const copy of availableCopies) {
+      const existing = map.get(copy.bookId);
+      if (existing) {
+        existing.copies.push(copy);
+      } else {
+        map.set(copy.bookId, {
+          bookId: copy.bookId,
+          title: copy.title,
+          author: copy.author,
+          shelfName: copy.shelfName,
+          copies: [copy],
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.title.localeCompare(b.title));
+  }, [availableCopies]);
+
+  const activeBookGroup = useMemo(
+    () => bookGroups.find((g) => g.bookId === selectedBookId) ?? bookGroups[0] ?? null,
+    [bookGroups, selectedBookId]
+  );
+
+  const selectedCopiesList = useMemo(
+    () =>
+      selectedCopyIds
+        .map((id) => availableCopies.find((c) => c.id === id))
+        .filter((c): c is BookCopyCandidate => Boolean(c)),
+    [selectedCopyIds, availableCopies]
+  );
 
   const remainingQuota = currentStudent
     ? Math.max(
@@ -381,12 +412,12 @@ function LoanCreateForm({
         )}
       </div>
 
-      {/* SECTION 2: PILIHAN EKSEMPLAR BUKU FISIK */}
-      <div className="space-y-2.5">
+      {/* SECTION 2: PILIHAN JUDUL & EKSEMPLAR BUKU FISIK */}
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h4 className="text-xs font-bold tracking-wider text-slate-700 dark:text-slate-300 uppercase flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-            2. PILIHAN EKSEMPLAR BUKU FISIK (STATUS AVAILABLE)
+            2. PILIHAN JUDUL &amp; EKSEMPLAR BUKU FISIK (STATUS AVAILABLE)
           </h4>
           <span className="text-[11px] font-semibold text-muted-foreground">
             Dipilih: <b className="text-emerald-700">{selectedCopyIds.length}</b> /{" "}
@@ -394,66 +425,113 @@ function LoanCreateForm({
           </span>
         </div>
 
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
-            <BookOpen className="w-3.5 h-3.5" />
-          </div>
-          <Input
-            value={copySearch}
-            onChange={(e) => setCopySearch(e.target.value)}
-            placeholder="Filter kode eksemplar (mis. COPY-001, BC-0182-03) atau judul buku..."
-            className="h-8.5 pl-8 text-xs"
+        {/* Langkah 2a: Pilih Judul Buku */}
+        <div className="space-y-1">
+          <label className="text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 block">
+            Pilih Judul Buku:
+          </label>
+          <SearchableSelect
+            value={activeBookGroup?.bookId ?? ""}
+            onChange={(val) => setSelectedBookId(val)}
+            options={bookGroups.map((g) => ({
+              value: g.bookId,
+              label: g.title,
+              sublabel: `${g.author} • ${g.copies.length} eksemplar tersedia • Rak ${g.shelfName}`,
+            }))}
+            placeholder="Cari dan pilih judul buku yang tersedia..."
+            searchPlaceholder="Ketik judul buku atau pengarang..."
+            emptyText="Tidak ada judul buku berstatus AVAILABLE."
           />
         </div>
 
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-slate-200 dark:border-border divide-y divide-border bg-white dark:bg-card">
-          {filteredCopies.length === 0 ? (
-            <div className="p-4 text-center text-xs text-muted-foreground">
-              Tidak ada eksemplar buku berstatus AVAILABLE yang cocok.
-            </div>
-          ) : (
-            filteredCopies.map((bk) => {
-              const checked = selectedCopyIds.includes(bk.id);
-              return (
-                <label
-                  key={bk.id}
-                  onClick={() => toggleCopy(bk.id)}
-                  className={cn(
-                    "flex items-center justify-between gap-3 p-2.5 cursor-pointer transition-colors",
-                    checked
-                      ? "bg-emerald-50/80 dark:bg-emerald-950/40"
-                      : "hover:bg-slate-50 dark:hover:bg-muted/30"
-                  )}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Checkbox
-                      checked={checked}
-                      onCheckedChange={() => {}}
-                      className="pointer-events-none"
-                    />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-foreground truncate">
-                        {bk.title}
-                      </div>
-                      <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono font-bold text-emerald-800 dark:text-emerald-300">
+        {/* Langkah 2b: Pilih Eksemplar Fisik dari Judul Terpilih */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label className="text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
+              <span>
+                Eksemplar Tersedia
+                {activeBookGroup ? ` — ${activeBookGroup.title}` : ""}:
+              </span>
+            </label>
+            {activeBookGroup && (
+              <span className="text-[11px] text-muted-foreground">
+                {activeBookGroup.copies.length} eksemplar siap pinjam
+              </span>
+            )}
+          </div>
+
+          <div className="max-h-36 overflow-y-auto rounded-xl border border-slate-200 dark:border-border divide-y divide-border bg-white dark:bg-card">
+            {!activeBookGroup || activeBookGroup.copies.length === 0 ? (
+              <div className="p-4 text-center text-xs text-muted-foreground">
+                Tidak ada eksemplar buku berstatus AVAILABLE.
+              </div>
+            ) : (
+              activeBookGroup.copies.map((bk) => {
+                const checked = selectedCopyIds.includes(bk.id);
+                return (
+                  <label
+                    key={bk.id}
+                    onClick={() => toggleCopy(bk.id)}
+                    className={cn(
+                      "flex items-center justify-between gap-3 p-2.5 cursor-pointer transition-colors",
+                      checked
+                        ? "bg-emerald-50/80 dark:bg-emerald-950/40"
+                        : "hover:bg-slate-50 dark:hover:bg-muted/30"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={() => {}}
+                        className="pointer-events-none"
+                      />
+                      <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 rounded">
                           {bk.copyCode}
                         </span>
-                        <span>•</span>
-                        <span>{bk.author}</span>
-                        <span>•</span>
-                        <span>Rak: {bk.shelfName}</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          Rak: {bk.shelfName}
+                        </span>
                       </div>
                     </div>
-                  </div>
-                  <Badge variant="success" size="sm" className="text-[10px] shrink-0">
-                    AVAILABLE
-                  </Badge>
-                </label>
-              );
-            })
-          )}
+                    <Badge variant="success" size="sm" className="text-[10px] shrink-0">
+                      AVAILABLE
+                    </Badge>
+                  </label>
+                );
+              })
+            )}
+          </div>
         </div>
+
+        {/* Ringkasan Eksemplar Terpilih */}
+        {selectedCopiesList.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <span className="text-[11px] font-semibold text-muted-foreground mr-1">
+              Terpilih:
+            </span>
+            {selectedCopiesList.map((c) => (
+              <span
+                key={c.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-1 text-[11px] text-emerald-900 dark:text-emerald-200"
+              >
+                <span className="font-mono font-bold">{c.copyCode}</span>
+                <span className="max-w-[160px] truncate text-emerald-700 dark:text-emerald-300">
+                  {c.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleCopy(c.id)}
+                  className="rounded p-0.5 hover:bg-emerald-200/70 dark:hover:bg-emerald-800/70 cursor-pointer"
+                  aria-label={`Hapus ${c.copyCode}`}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* SECTION 3: DURASI & JADWAL SIRKULASI */}
@@ -476,35 +554,13 @@ function LoanCreateForm({
 
           <div>
             <label className="text-[11.5px] font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-              Durasi Pinjam (Hari):
+              Durasi Pinjam (Default):
             </label>
-            <div className="flex items-center gap-1.5 h-9">
-              <Button
-                type="button"
-                variant={durationDays === settings.DEFAULT_LOAN_DAYS ? "default" : "outline"}
-                onClick={() => setDurationDays(settings.DEFAULT_LOAN_DAYS)}
-                className={cn(
-                  "h-full text-xs font-semibold px-2.5 border-border flex-1",
-                  durationDays === settings.DEFAULT_LOAN_DAYS
-                    ? "bg-emerald-800 hover:bg-emerald-900 text-white font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                )}
-              >
-                {settings.DEFAULT_LOAN_DAYS} Hari (Default)
-              </Button>
-              <Button
-                type="button"
-                variant={durationDays === 14 ? "default" : "outline"}
-                onClick={() => setDurationDays(14)}
-                className={cn(
-                  "h-full text-xs font-semibold px-2.5 border-border",
-                  durationDays === 14
-                    ? "bg-emerald-800 hover:bg-emerald-900 text-white font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                )}
-              >
-                14 Hari
-              </Button>
+            <div className="h-9 px-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300">
+              <span>{durationDays} Hari</span>
+              <span className="text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-400">
+                Standar Sistem
+              </span>
             </div>
           </div>
 

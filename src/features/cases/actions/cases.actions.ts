@@ -3,8 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/guard";
 import { AppError } from "@/lib/app-error";
+import { assertUuid } from "@/lib/action-result";
 import { resolveObligationSchema, type ResolveObligationInput } from "../schemas/cases.schema";
-import { getCasesData, resolveObligation } from "../services/cases.service";
+import {
+  deleteObligation,
+  deleteSanction,
+  getCasesData,
+  resolveObligation,
+} from "../services/cases.service";
 import type { CasesData } from "../types/cases.types";
 
 export type ActionResponse<T = unknown> = {
@@ -71,5 +77,37 @@ export async function resolveObligationAction(
       success: false,
       error: "Terjadi kesalahan saat menyelesaikan kewajiban. Silakan coba lagi.",
     };
+  }
+}
+
+export async function deleteObligationAction(id: string): Promise<ActionResponse> {
+  await requireRole(["ADMIN", "PETUGAS"]);
+
+  try {
+    await deleteObligation(assertUuid(id, "Kewajiban"));
+    revalidatePath("/dashboard/cases");
+    revalidatePath("/dashboard");
+    return { success: true, message: "Riwayat kewajiban berhasil dihapus." };
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      return { success: false, error: error.message };
+    }
+    return { success: false, error: "Gagal menghapus data kewajiban." };
+  }
+}
+
+export async function deleteSanctionAction(id: string): Promise<ActionResponse> {
+  await requireRole(["ADMIN", "PETUGAS"]);
+
+  try {
+    await deleteSanction(assertUuid(id, "Skorsing"));
+    revalidatePath("/dashboard/cases");
+    revalidatePath("/dashboard");
+    return { success: true, message: "Riwayat skorsing berhasil dihapus." };
+  } catch (error: unknown) {
+    if (error instanceof AppError) {
+      return { success: false, error: error.message };
+    }
+    return { success: false, error: "Gagal menghapus data skorsing." };
   }
 }

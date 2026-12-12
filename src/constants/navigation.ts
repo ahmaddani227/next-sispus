@@ -25,11 +25,6 @@ export const adminNavSections: NavSection[] = [
         icon: "map-pin",
       },
       {
-        label: "Import Buku",
-        href: "/dashboard/books/import",
-        icon: "file-up"
-      },
-      {
         label: "Data Siswa",
         href: "/dashboard/students",
         icon: "users",

@@ -100,11 +100,20 @@ export async function getBook(id: string) {
     where: { id },
     include: {
       shelf: { select: { id: true, code: true, name: true } },
-      copies: { orderBy: { copyCode: "asc" } },
+      copies: {
+        orderBy: { copyCode: "asc" },
+        include: { _count: { select: { loanDetails: true } } },
+      },
     },
   });
   if (!book) throw new AppError(404, "Buku tidak ditemukan.");
-  return { ...toSummary(book), copies: book.copies };
+  return {
+    ...toSummary(book),
+    copies: book.copies.map(({ _count, ...copy }) => ({
+      ...copy,
+      canDelete: copy.status !== "BORROWED" && _count.loanDetails === 0,
+    })),
+  };
 }
 
 async function assertShelfExists(shelfId: string | null) {
@@ -207,4 +216,32 @@ export async function updateCopyStatus(copyId: string, status: ManualCopyStatus)
   }
   if (copy.status === status) return copy;
   return prisma.bookCopy.update({ where: { id: copyId }, data: { status } });
+}
+
+/**
+ * Menghapus eksemplar fisik yang belum pernah terlibat transaksi peminjaman.
+ * Eksemplar yang sedang dipinjam atau memiliki riwayat sirkulasi dipertahankan demi integritas data.
+ */
+export async function deleteBookCopy(copyId: string) {
+  const copy = await prisma.bookCopy.findUnique({
+    where: { id: copyId },
+    select: {
+      id: true,
+      copyCode: true,
+      status: true,
+      _count: { select: { loanDetails: true } },
+    },
+  });
+  if (!copy) throw new AppError(404, "Eksemplar tidak ditemukan.");
+  if (copy.status === "BORROWED") {
+    throw new AppError(409, "Eksemplar sedang dipinjam dan tidak dapat dihapus.");
+  }
+  if (copy._count.loanDetails > 0) {
+    throw new AppError(
+      409,
+      `Eksemplar "${copy.copyCode}" memiliki riwayat peminjaman sehingga tidak dapat dihapus. Ubah statusnya menjadi Rusak atau Hilang.`,
+    );
+  }
+  await prisma.bookCopy.delete({ where: { id: copyId } });
+  return { deleted: true, copyCode: copy.copyCode };
 }

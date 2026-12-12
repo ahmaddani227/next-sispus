@@ -6,11 +6,9 @@ import {
   createLoanSchema,
   deleteLoanDetailSchema,
   quickCreateStudentSchema,
-  returnLoanDetailSchema,
   updateLoanDetailSchema,
   type CreateLoanInput,
   type QuickCreateStudentInput,
-  type ReturnLoanDetailInput,
   type UpdateLoanDetailInput,
 } from "../schemas/loans.schema";
 import {
@@ -18,7 +16,6 @@ import {
   createQuickStudent,
   deleteLoanDetail,
   getLoansPageData,
-  returnLoanDetail,
   updateLoanDetail,
 } from "../services/loans.service";
 import type { LoansPageData } from "../types/loans.types";
@@ -111,48 +108,6 @@ export async function updateLoanDetailAction(
         error instanceof Error
           ? error.message
           : "Gagal memperbarui data transaksi peminjaman.",
-    };
-  }
-}
-
-export async function returnLoanDetailAction(
-  input: ReturnLoanDetailInput,
-): Promise<ActionResponse<{ lateDays: number; sanctionCreated: boolean; obligationCreated: boolean }>> {
-  try {
-    await requireStaffSession();
-
-    const parsed = returnLoanDetailSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message || "Data pengembalian tidak valid.",
-      };
-    }
-
-    const outcome = await returnLoanDetail(parsed.data);
-    revalidateLoanPaths();
-
-    const notes: string[] = [];
-    if (outcome.sanctionCreated) {
-      notes.push(`Skorsing keterlambatan ${outcome.lateDays} hari aktif otomatis.`);
-    }
-    if (outcome.obligationCreated) {
-      notes.push("Kewajiban perbaikan/penggantian buku (PENDING) dicatat.");
-    }
-
-    return {
-      success: true,
-      message:
-        notes.length > 0
-          ? `Pengembalian diproses. ${notes.join(" ")}`
-          : "Buku berhasil dikembalikan dalam kondisi baik.",
-      data: outcome,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : "Gagal memproses pengembalian buku.",
     };
   }
 }

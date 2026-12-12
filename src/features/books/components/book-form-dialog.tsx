@@ -6,11 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SearchableSelect } from "@/features/books/components/searchable-select";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import { cn } from "@/lib/utils";
 import { BookItem, BookFormData, ShelfOption } from "../types/books.types";
-import { YEAR_OPTIONS } from "../constants/books.constants";
 import { useBookForm } from "../hooks/use-book-form";
 
 interface BookFormDialogProps {
@@ -36,8 +34,6 @@ export function BookFormDialog({ open, onOpenChange, bookToEdit, shelfOptions, o
     isEditing, register, errors, isSubmitting, selectedShelfId, selectedYear,
     isActive, setIsActive, setShelfId, setPublicationYear, onSubmit, onSubmitDraft,
   } = useBookForm({ open, bookToEdit, defaultShelfId: shelfOptions[0]?.id ?? "", onSave, onOpenChange });
-
-  const years = Array.from(new Set([...YEAR_OPTIONS, ...(selectedYear ? [selectedYear] : [])])).sort((a, b) => b - a);
 
   return (
     <ModalDialog
@@ -83,16 +79,20 @@ export function BookFormDialog({ open, onOpenChange, bookToEdit, shelfOptions, o
             <Label htmlFor="publicationYear" className={labelCls}>
               Tahun Terbit <span className="text-slate-400 font-normal">(Opsional)</span>
             </Label>
-            <Select value={selectedYear ? String(selectedYear) : ""} onValueChange={(v) => setPublicationYear(v ? Number(v) : null)}>
-              <SelectTrigger id="publicationYear" className={cn("w-full", inputCls)}>
-                <SelectValue placeholder="Pilih tahun terbit..." />
-              </SelectTrigger>
-              <SelectContent>
-                {years.map((yr) => (
-                  <SelectItem key={yr} value={String(yr)}>Tahun {yr}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              id="publicationYear"
+              type="number"
+              inputMode="numeric"
+              min={1000}
+              max={9999}
+              placeholder="Contoh: 2024"
+              value={selectedYear ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                setPublicationYear(raw === "" ? null : Number(raw));
+              }}
+              className={cn(inputCls, errors.publicationYear && "border-rose-400 focus-visible:ring-rose-400/20")}
+            />
             <Err msg={errors.publicationYear?.message} />
           </div>
         </div>

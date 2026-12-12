@@ -1,6 +1,6 @@
 "use client";
 
-import { History, ArrowRight, Printer, Edit, Trash2 } from "lucide-react";
+import { History, ArrowRight, Eye, Edit, RotateCcw, Trash2 } from "lucide-react";
 import { TableCard, TableCardHeader } from "@/components/shared/table-card";
 import {
   Table,
@@ -14,25 +14,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatIndonesianYmd } from "@/lib/circulation/circulation-utils";
 import type { ExtensionHistoryItem } from "../types/loan-extensions.types";
-import { toast } from "sonner";
 
 interface ExtensionHistoryTableProps {
   history: ExtensionHistoryItem[];
+  onViewHistoryDetail: (item: ExtensionHistoryItem) => void;
   onEditHistory: (item: ExtensionHistoryItem) => void;
   onCancelHistory: (item: ExtensionHistoryItem) => void;
+  onDeleteHistory: (item: ExtensionHistoryItem) => void;
 }
 
 export function ExtensionHistoryTable({
   history,
+  onViewHistoryDetail,
   onEditHistory,
   onCancelHistory,
+  onDeleteHistory,
 }: ExtensionHistoryTableProps) {
-  const handlePrintHistorySlip = (item: ExtensionHistoryItem) => {
-    toast.success("Mencetak slip perpanjangan...", {
-      description: `Slip perpanjangan buku "${item.judul}" (${item.kode}) untuk ${item.nama}.`,
-    });
-  };
-
   return (
     <TableCard className="bg-white dark:bg-card border-slate-200 dark:border-border shadow-xs rounded-xl overflow-hidden">
       <TableCardHeader
@@ -148,6 +145,16 @@ export function ExtensionHistoryTable({
                       <Button
                         variant="outline"
                         size="icon-xs"
+                        onClick={() => onViewHistoryDetail(h)}
+                        className="w-7 h-7 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 cursor-pointer"
+                        title="Lihat Detail Perpanjangan"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </Button>
+
+                      <Button
+                        variant="outline"
+                        size="icon-xs"
                         onClick={() => onEditHistory(h)}
                         className="w-7 h-7 text-slate-700 dark:text-slate-300 border-border hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         title="Edit Catatan Perpanjangan"
@@ -160,22 +167,24 @@ export function ExtensionHistoryTable({
                           variant="outline"
                           size="icon-xs"
                           onClick={() => onCancelHistory(h)}
-                          className="w-7 h-7 text-rose-700 hover:bg-rose-50 border-rose-200 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/50 cursor-pointer"
+                          className="w-7 h-7 text-amber-700 hover:bg-amber-50 border-amber-200 dark:text-amber-400 dark:border-amber-900 dark:hover:bg-amber-950/50 cursor-pointer"
                           title="Batalkan Perpanjangan Terakhir"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </Button>
+                      )}
+
+                      {h.canDeleteCompleted && (
+                        <Button
+                          variant="outline"
+                          size="icon-xs"
+                          onClick={() => onDeleteHistory(h)}
+                          className="w-7 h-7 text-rose-700 hover:bg-rose-50 border-rose-200 dark:text-rose-400 dark:border-rose-900 dark:hover:bg-rose-950/50 cursor-pointer"
+                          title="Hapus Histori Perpanjangan (Peminjaman Selesai)"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
                       )}
-
-                      <Button
-                        variant="outline"
-                        size="icon-xs"
-                        onClick={() => handlePrintHistorySlip(h)}
-                        className="w-7 h-7 text-slate-700 dark:text-slate-300 border-border hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                        title="Cetak Slip Perpanjangan"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>

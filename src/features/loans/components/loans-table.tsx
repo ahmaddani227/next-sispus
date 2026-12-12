@@ -4,7 +4,6 @@ import {
   Eye,
   Edit,
   Trash2,
-  ArrowDownLeft,
   ChevronLeft,
   ChevronRight,
   BookOpen,
@@ -36,7 +35,6 @@ interface LoansTableProps {
   onPageChange: (newPage: number) => void;
   onOpenDetail: (loan: LoanItem) => void;
   onOpenEdit: (loan: LoanItem) => void;
-  onOpenReturn: (loan: LoanItem) => void;
   onOpenDelete: (loan: LoanItem) => void;
   onResetFilter: () => void;
 }
@@ -97,7 +95,6 @@ export function LoansTable({
   onPageChange,
   onOpenDetail,
   onOpenEdit,
-  onOpenReturn,
   onOpenDelete,
   onResetFilter,
 }: LoansTableProps) {
@@ -286,16 +283,6 @@ export function LoansTable({
 
                         {isActive && (
                           <>
-                            <Button
-                              variant="outline"
-                              size="icon-xs"
-                              onClick={() => onOpenReturn(item)}
-                              className="w-7 h-7 text-blue-700 hover:bg-blue-50 border-blue-200 dark:text-blue-300 dark:border-blue-800 dark:hover:bg-blue-950/50 cursor-pointer"
-                              title="Proses Pengembalian Buku (GOOD / PROBLEM)"
-                            >
-                              <ArrowDownLeft className="w-3.5 h-3.5" />
-                            </Button>
-
                             <Button
                               variant="outline"
                               size="icon-xs"

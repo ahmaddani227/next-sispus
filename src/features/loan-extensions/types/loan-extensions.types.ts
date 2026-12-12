@@ -41,7 +41,32 @@ export interface ExtensionHistoryItem {
   plusDays: number;
   reason: string;
   extendedByName: string;
+  loanStatus: "BORROWED" | "RETURNED" | "DAMAGED" | "LOST";
   canModifyOrCancel: boolean;
+  canDeleteCompleted: boolean;
+}
+
+export interface ExtensionHistoryDetail {
+  id: string;
+  transactionCode: string;
+  studentName: string;
+  studentNis: string;
+  studentClass: string;
+  academicYear: string;
+  bookTitle: string;
+  bookAuthor: string;
+  copyCode: string;
+  shelfLabel: string;
+  loanDateYmd: string;
+  returnedAtLabel: string | null;
+  loanStatus: "BORROWED" | "RETURNED" | "DAMAGED" | "LOST";
+  previousDueDateYmd: string;
+  newDueDateYmd: string;
+  plusDays: number;
+  reason: string;
+  extendedByName: string;
+  createdAtLabel: string;
+  createdTimeLabel: string;
 }
 
 export interface ExtensionStatsSummary {
@@ -69,8 +94,10 @@ export type ExtensionModalType =
   | "detail"
   | "confirm"
   | "form"
+  | "historyDetail"
   | "editHistory"
   | "cancelHistory"
+  | "deleteHistory"
   | null;
 
 export interface ExtensionModalState {

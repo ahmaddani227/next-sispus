@@ -6,7 +6,6 @@ import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { addDaysToYmd, getJakartaTodayYmd } from "@/lib/circulation/circulation-utils";
 import type {
   BookCopyCandidate,
   LoanEditData,
@@ -66,11 +65,6 @@ function LoanEditForm({
       bookCopyId,
       dueDateYmd,
     });
-  };
-
-  const handleApplyPreset = (daysToAdd: number) => {
-    const base = getJakartaTodayYmd();
-    setDueDateYmd(addDaysToYmd(base, daysToAdd));
   };
 
   return (
@@ -152,27 +146,6 @@ function LoanEditForm({
             onChange={(e) => setDueDateYmd(e.target.value)}
             className="h-9 text-xs font-mono font-bold text-foreground border-slate-300 dark:border-border"
           />
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <span className="text-[10.5px] text-muted-foreground shrink-0">Preset:</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleApplyPreset(3)}
-              className="h-7 text-[10.5px] px-2 py-0 border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-            >
-              +3 Hari dari Hari Ini
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleApplyPreset(7)}
-              className="h-7 text-[10.5px] px-2 py-0 border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-            >
-              +7 Hari dari Hari Ini
-            </Button>
-          </div>
         </div>
       </div>
 

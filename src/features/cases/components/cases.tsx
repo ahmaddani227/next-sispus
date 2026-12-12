@@ -3,6 +3,7 @@
 import { RotateCcw, Search } from "lucide-react";
 import { HeaderBanner } from "@/components/shared/header-banner";
 import { MetricCards, type MetricCardProps } from "@/components/shared/metric-cards";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,14 +42,21 @@ export default function Cases({ initialData }: CasesProps) {
     pagedSanctions,
     pagedObligations,
     resolving,
+    deletingObligation,
+    deletingSanction,
     isResolving,
+    isDeleting,
     setPage,
     setResolving,
+    setDeletingObligation,
+    setDeletingSanction,
     changeTab,
     changeSearch,
     changeStatus,
     resetFilters,
     submitResolve,
+    confirmDeleteObligation,
+    confirmDeleteSanction,
   } = useCases(initialData);
 
   const metrics: MetricCardProps[] = [
@@ -205,6 +213,7 @@ export default function Cases({ initialData }: CasesProps) {
             totalPages={totalPages}
             pageSize={CASES_PAGE_SIZE}
             onPageChange={setPage}
+            onDelete={setDeletingSanction}
           />
         ) : (
           <ObligationTable
@@ -215,6 +224,7 @@ export default function Cases({ initialData }: CasesProps) {
             pageSize={CASES_PAGE_SIZE}
             onPageChange={setPage}
             onResolve={setResolving}
+            onDelete={setDeletingObligation}
           />
         )}
       </section>
@@ -226,6 +236,40 @@ export default function Cases({ initialData }: CasesProps) {
           if (!open) setResolving(null);
         }}
         onSubmit={submitResolve}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deletingObligation)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingObligation(null);
+        }}
+        title="Hapus Riwayat Kewajiban?"
+        description={
+          deletingObligation
+            ? `Riwayat kewajiban buku "${deletingObligation.bookTitle}" (${deletingObligation.copyCode}) milik ${deletingObligation.studentName} akan dihapus permanen.`
+            : ""
+        }
+        confirmLabel="Hapus Kewajiban"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={confirmDeleteObligation}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deletingSanction)}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) setDeletingSanction(null);
+        }}
+        title="Hapus Riwayat Skorsing?"
+        description={
+          deletingSanction
+            ? `Riwayat skorsing keterlambatan milik ${deletingSanction.studentName} untuk buku "${deletingSanction.bookTitle}" (${deletingSanction.copyCode}) akan dihapus permanen.`
+            : ""
+        }
+        confirmLabel="Hapus Skorsing"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={confirmDeleteSanction}
       />
     </div>
   );
