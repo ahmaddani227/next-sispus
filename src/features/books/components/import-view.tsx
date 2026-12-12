@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Badge, Button, EmptyState } from "@/components/library/primitives";
-import { booksApi } from "../api/books.api";
+import { Badge, Button, EmptyState } from "@/components/shared/library-primitives";
+import { emitRefresh } from "@/lib/client-refresh";
+import { importBooksAction } from "../actions/books.actions";
 import { downloadImportTemplate as downloadTemplate, readFileToRows, validateImportFile } from "../utils/import-file";
-import { useQueryClient } from "@tanstack/react-query";
 import type { ImportPreview, ImportResult, ImportRow } from "../types/books.types";
 
 const SHOW_LIMIT = 200;
@@ -16,7 +16,6 @@ const STATUS_TONE = { VALID: "green", WARNING: "amber", ERROR: "red" } as const;
 const STATUS_LABEL = { VALID: "Valid", WARNING: "Peringatan", ERROR: "Error" } as const;
 
 export function ImportView() {
-  const qc = useQueryClient();
   const [fileName, setFileName] = useState("");
   const [raw, setRaw] = useState<Record<string, unknown>[] | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -40,7 +39,9 @@ export function ImportView() {
     try {
       const rows = await readFileToRows(file);
       if (rows.length === 0) throw new Error("File tidak berisi baris data.");
-      const p = (await booksApi.importRows(rows, true)) as ImportPreview;
+      const res = await importBooksAction(rows, true);
+      if (!res.success) throw new Error(res.error);
+      const p = res.data as ImportPreview;
       setFileName(file.name);
       setRaw(rows);
       setPreview(p);
@@ -57,11 +58,12 @@ export function ImportView() {
     if (!raw) return;
     setBusy(true);
     try {
-      const r = (await booksApi.importRows(raw, false)) as ImportResult;
+      const res = await importBooksAction(raw, false);
+      if (!res.success) throw new Error(res.error);
+      const r = res.data as ImportResult;
       setResult(r);
       setPreview(null);
-      qc.invalidateQueries({ queryKey: ["books"] });
-      qc.invalidateQueries({ queryKey: ["catalog"] });
+      emitRefresh("books", "catalog", "shelves");
       toast.success(`${r.createdCopies} eksemplar berhasil diimpor`);
     } catch (e) {
       toast.error((e as Error).message);

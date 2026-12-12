@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { LibraryQueryProvider } from "@/components/library/query-provider";
 import { ImportView } from "@/features/books";
 
 export const metadata: Metadata = {
@@ -8,9 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function ImportBooksPage() {
-  return (
-    <LibraryQueryProvider>
-      <ImportView />
-    </LibraryQueryProvider>
-  );
+  return <ImportView />;
 }

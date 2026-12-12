@@ -60,6 +60,14 @@ export interface Paginated<T> {
   pageSize: number;
 }
 
+export interface BookPayload {
+  title: string;
+  author: string | null;
+  edition: string | null;
+  publicationYear: number | null;
+  shelfId: string | null;
+}
+
 export interface BookListParams {
   q?: string;
   shelfId?: string;

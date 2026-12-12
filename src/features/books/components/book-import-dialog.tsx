@@ -3,10 +3,10 @@
 import { useRef, useState, DragEvent } from "react";
 import { UploadCloud, CheckCircle2, AlertTriangle, XCircle, FileSpreadsheet } from "lucide-react";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Button } from "@/components/ui/button";
-import { booksApi } from "../api/books.api";
+import { emitRefresh } from "@/lib/client-refresh";
+import { importBooksAction } from "../actions/books.actions";
 import { downloadImportTemplate, readFileToRows, validateImportFile } from "../utils/import-file";
 import type { ImportPreview, ImportResult } from "../types/books.types";
 
@@ -19,7 +19,6 @@ interface BookImportDialogProps {
 const PREVIEW_LIMIT = 50;
 
 export function BookImportDialog({ open, onOpenChange, onSuccessImport }: BookImportDialogProps) {
-  const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [raw, setRaw] = useState<Record<string, unknown>[] | null>(null);
@@ -44,7 +43,9 @@ export function BookImportDialog({ open, onOpenChange, onSuccessImport }: BookIm
     try {
       const rows = await readFileToRows(file);
       if (rows.length === 0) throw new Error("File tidak berisi baris data.");
-      const p = (await booksApi.importRows(rows, true)) as ImportPreview;
+      const res = await importBooksAction(rows, true);
+      if (!res.success) throw new Error(res.error);
+      const p = res.data as ImportPreview;
       setFileName(file.name);
       setRaw(rows);
       setPreview(p);
@@ -64,10 +65,10 @@ export function BookImportDialog({ open, onOpenChange, onSuccessImport }: BookIm
     if (!raw) return;
     setBusy(true);
     try {
-      const r = (await booksApi.importRows(raw, false)) as ImportResult;
-      qc.invalidateQueries({ queryKey: ["books"] });
-      qc.invalidateQueries({ queryKey: ["catalog"] });
-      qc.invalidateQueries({ queryKey: ["shelves"] });
+      const res = await importBooksAction(raw, false);
+      if (!res.success) throw new Error(res.error);
+      const r = res.data as ImportResult;
+      emitRefresh("books", "catalog", "shelves");
       toast.success(`Berhasil mengimpor ${r.createdBooks} judul baru dan ${r.createdCopies} eksemplar.`);
       if (r.skippedRows > 0) toast.warning(`${r.skippedRows} baris error dilewati (tidak disimpan).`);
       onSuccessImport?.();

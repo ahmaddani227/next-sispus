@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Badge, Button, EmptyState, Field, Modal, inputCls } from "@/components/library/primitives";
-import type { ShelfItem } from "../api/shelves.api";
+import { Badge, Button, EmptyState, Field, Modal, inputCls } from "@/components/shared/library-primitives";
+import type { ShelfItem } from "../types/shelves.types";
 import { useDeleteShelf, useSaveShelf, useShelves } from "../hooks/use-shelves";
 
 interface FormValues {

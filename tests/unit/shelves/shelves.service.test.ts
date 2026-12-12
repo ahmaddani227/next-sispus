@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
-import { AppError } from "@/lib/http/app-error";
+import { AppError } from "@/lib/app-error";
 import { createShelf, deleteShelf, listShelves, updateShelf } from "@/features/shelves/services/shelves.service";
 
 beforeEach(() => vi.clearAllMocks());

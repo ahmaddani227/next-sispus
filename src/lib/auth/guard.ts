@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@prisma-client";
-import { AppError } from "@/lib/http/app-error";
+import { AppError } from "@/lib/app-error";
 import { getAuthCookies, setAuthCookies } from "./cookies";
 import { generateAccessToken, verifyAccessToken, TokenPayload } from "./token";
 import { validateSession } from "./session";
@@ -64,9 +64,9 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<TokenPayloa
 }
 
 /**
- * Penjaga akses untuk API Route Handler (mengembalikan error HTTP 401/403 via AppError).
+ * Penjaga akses untuk Server Action (melempar AppError 401/403 agar dapat ditangani runAction).
  */
-export async function requireApiRole(
+export async function requireActionRole(
   allowedRoles: readonly UserRole[] = STAFF_ROLES,
 ): Promise<TokenPayload> {
   // Hanya untuk development lokal tanpa login. Tidak pernah aktif di production.

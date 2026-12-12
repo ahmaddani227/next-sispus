@@ -1,20 +1,23 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/guard";
-import { hashPassword } from "@/lib/auth/password";
-import { revokeAllUserSessions } from "@/lib/auth/session";
 import {
   createPenggunaSchema,
-  updatePenggunaSchema,
-  toggleStatusPenggunaSchema,
   deletePenggunaSchema,
-  CreatePenggunaInput,
-  UpdatePenggunaInput,
+  toggleStatusPenggunaSchema,
+  updatePenggunaSchema,
+  type CreatePenggunaInput,
+  type UpdatePenggunaInput,
 } from "../schemas/users.schema";
+import {
+  createUser,
+  deleteUser,
+  listUsers,
+  toggleUserStatus,
+  updateUser,
+} from "../services/users.service";
 import type { Pengguna } from "../types/users.types";
-import { extractInitials, getAvatarColor } from "../utils/user-avatar";
 
 export type ActionResponse<T = unknown> = {
   success: boolean;
@@ -26,49 +29,19 @@ export type ActionResponse<T = unknown> = {
 export async function getPenggunaListAction(): Promise<ActionResponse<Pengguna[]>> {
   try {
     const currentAdmin = await requireRole(["ADMIN"]);
-
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        fullName: true,
-        username: true,
-        role: true,
-        status: true,
-        createdAt: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    const mappedUsers: Pengguna[] = users.map((user) => ({
-      id: user.id,
-      nama: user.fullName,
-      username: user.username,
-      role: user.role,
-      status: user.status === "ACTIVE" ? "Aktif" : "Nonaktif",
-      createdAt: user.createdAt.toISOString(),
-      avatarInitials: extractInitials(user.fullName),
-      avatarColor: getAvatarColor(user.role, user.id),
-      isSelf: user.id === currentAdmin.userId,
-    }));
-
-    return {
-      success: true,
-      data: mappedUsers,
-    };
-  } catch (error: any) {
+    const data = await listUsers(currentAdmin.userId);
+    return { success: true, data };
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error?.message || "Gagal memuat data pengguna.",
+      error: error instanceof Error ? error.message : "Gagal memuat data pengguna.",
       data: [],
     };
   }
 }
 
-
 export async function createPenggunaAction(
-  input: CreatePenggunaInput
+  input: CreatePenggunaInput,
 ): Promise<ActionResponse<{ id: string }>> {
   try {
     await requireRole(["ADMIN"]);
@@ -81,57 +54,24 @@ export async function createPenggunaAction(
       };
     }
 
-    const { nama, username, password, role } = parsed.data;
-    const cleanUsername = username.toLowerCase().trim();
-
-    // Index-only scan: hanya select { id: true }
-    const existing = await prisma.user.findUnique({
-      where: { username: cleanUsername },
-      select: { id: true },
-    });
-
-    if (existing) {
-      return {
-        success: false,
-        error: `Username "@${cleanUsername}" sudah digunakan oleh akun lain. Silakan gunakan username yang berbeda.`,
-      };
-    }
-
-    // Hash kata sandi di luar transaction database
-    const passwordHash = await hashPassword(password);
-
-    // Simpan ke database
-    const newUser = await prisma.user.create({
-      data: {
-        fullName: nama.trim(),
-        username: cleanUsername,
-        passwordHash,
-        role,
-        status: "ACTIVE",
-      },
-      select: {
-        id: true,
-      },
-    });
-
+    const created = await createUser(parsed.data);
     revalidatePath("/dashboard/users");
 
     return {
       success: true,
-      message: `Akun "${nama}" (@${cleanUsername}) berhasil didaftarkan ke sistem SIPUS.`,
-      data: { id: newUser.id },
+      message: `Akun "${created.nama}" (@${created.username}) berhasil didaftarkan ke sistem SIPUS.`,
+      data: { id: created.id },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error?.message || "Terjadi kesalahan saat menambahkan akun pengguna.",
+      error:
+        error instanceof Error ? error.message : "Terjadi kesalahan saat menambahkan akun pengguna.",
     };
   }
 }
 
-export async function updatePenggunaAction(
-  input: UpdatePenggunaInput
-): Promise<ActionResponse> {
+export async function updatePenggunaAction(input: UpdatePenggunaInput): Promise<ActionResponse> {
   try {
     await requireRole(["ADMIN"]);
 
@@ -143,138 +83,48 @@ export async function updatePenggunaAction(
       };
     }
 
-    const { id, nama, username, password, role } = parsed.data;
-    const cleanUsername = username.toLowerCase().trim();
-
-    // Cek eksistensi user (hanya select atribut yang dibutuhkan)
-    const user = await prisma.user.findUnique({
-      where: { id },
-      select: { id: true, username: true, fullName: true },
-    });
-
-    if (!user) {
-      return {
-        success: false,
-        error: "Pengguna tidak ditemukan dalam sistem.",
-      };
-    }
-
-    // Jika username berubah, periksa duplikasi via Index-Only Scan
-    if (user.username !== cleanUsername) {
-      const usernameConflict = await prisma.user.findUnique({
-        where: { username: cleanUsername },
-        select: { id: true },
-      });
-
-      if (usernameConflict) {
-        return {
-          success: false,
-          error: `Username "@${cleanUsername}" sudah dipakai oleh akun lain.`,
-        };
-      }
-    }
-
-    // Hash password baru di luar transaksi untuk menjaga lock duration seringkas mungkin
-    let newPasswordHash: string | undefined = undefined;
-    if (password && password.trim().length > 0) {
-      newPasswordHash = await hashPassword(password);
-    }
-
-    // Eksekusi atomic transaction
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id },
-        data: {
-          fullName: nama.trim(),
-          username: cleanUsername,
-          role,
-          ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}),
-        },
-      });
-
-      // Jika password diubah, batalkan seluruh sesi aktif pengguna di perangkat lain secara atomik
-      if (newPasswordHash) {
-        await revokeAllUserSessions(id, tx);
-      }
-    });
-
+    const updated = await updateUser(parsed.data);
     revalidatePath("/dashboard/users");
 
     return {
       success: true,
-      message: `Data akun "${nama}" (@${cleanUsername}) berhasil diperbarui.`,
+      message: `Data akun "${updated.nama}" (@${updated.username}) berhasil diperbarui.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error?.message || "Terjadi kesalahan saat memperbarui akun pengguna.",
+      error:
+        error instanceof Error ? error.message : "Terjadi kesalahan saat memperbarui akun pengguna.",
     };
   }
 }
 
 export async function toggleStatusPenggunaAction(
-  id: string
+  id: string,
 ): Promise<ActionResponse<{ newStatus: "Aktif" | "Nonaktif" }>> {
   try {
     const currentAdmin = await requireRole(["ADMIN"]);
 
     const parsed = toggleStatusPenggunaSchema.safeParse({ id });
     if (!parsed.success) {
-      return {
-        success: false,
-        error: "ID pengguna tidak valid.",
-      };
+      return { success: false, error: "ID pengguna tidak valid." };
     }
 
-    // Cegah admin menonaktifkan akunnya sendiri
-    if (id === currentAdmin.userId) {
-      return {
-        success: false,
-        error: "Anda tidak dapat menonaktifkan akun Anda sendiri yang sedang aktif digunakan.",
-      };
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { id },
-      select: { id: true, fullName: true, status: true },
-    });
-
-    if (!user) {
-      return {
-        success: false,
-        error: "Pengguna tidak ditemukan.",
-      };
-    }
-
-    const nextStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-
-    // Atomic transaction: update status + revoke active sessions jika nonaktif
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id },
-        data: {
-          status: nextStatus,
-        },
-      });
-
-      if (nextStatus === "INACTIVE") {
-        await revokeAllUserSessions(id, tx);
-      }
-    });
-
+    const result = await toggleUserStatus(parsed.data.id, currentAdmin.userId);
     revalidatePath("/dashboard/users");
-
-    const statusLabel = nextStatus === "ACTIVE" ? "Aktif" : "Nonaktif";
 
     return {
       success: true,
-      message: `Status akun "${user.fullName}" berhasil diubah menjadi ${statusLabel}.`,
-      data: { newStatus: statusLabel },
+      message: `Status akun "${result.fullName}" berhasil diubah menjadi ${result.newStatus}.`,
+      data: { newStatus: result.newStatus },
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error?.message || "Terjadi kesalahan saat mengubah status akun pengguna.",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat mengubah status akun pengguna.",
     };
   }
 }
@@ -285,82 +135,21 @@ export async function deletePenggunaAction(id: string): Promise<ActionResponse> 
 
     const parsed = deletePenggunaSchema.safeParse({ id });
     if (!parsed.success) {
-      return {
-        success: false,
-        error: "ID pengguna tidak valid.",
-      };
+      return { success: false, error: "ID pengguna tidak valid." };
     }
 
-    // Cegah admin menghapus akunnya sendiri
-    if (id === currentAdmin.userId) {
-      return {
-        success: false,
-        error: "Anda tidak dapat menghapus akun Anda sendiri.",
-      };
-    }
-
-    // Cek apakah akun memiliki relasi sirkulasi dengan hanya men-select atribut yang diperlukan
-    const userWithRelations = await prisma.user.findUnique({
-      where: { id },
-      select: {
-        id: true,
-        fullName: true,
-        username: true,
-        _count: {
-          select: {
-            processedLoans: true,
-            extendedLoans: true,
-            verifiedObligations: true,
-          },
-        },
-      },
-    });
-
-    if (!userWithRelations) {
-      return {
-        success: false,
-        error: "Pengguna tidak ditemukan.",
-      };
-    }
-
-    const totalTransactions =
-      userWithRelations._count.processedLoans +
-      userWithRelations._count.extendedLoans +
-      userWithRelations._count.verifiedObligations;
-
-    if (totalTransactions > 0) {
-      return {
-        success: false,
-        error: `Akun "${userWithRelations.fullName}" tidak dapat dihapus karena tercatat memproses ${totalTransactions} transaksi/aktivitas sirkulasi perpustakaan. Silakan nonaktifkan akun ini agar riwayat data tetap terjaga.`,
-      };
-    }
-
-    // Hapus akun pengguna (sesi akan terhapus via cascade di foreign key)
-    try {
-      await prisma.user.delete({
-        where: { id },
-      });
-    } catch (dbErr: any) {
-      // Prisma P2003 = Foreign key constraint failed on PostgreSQL
-      if (dbErr.code === "P2003") {
-        return {
-          success: false,
-          error: "Gagal menghapus: Akun ini masih memiliki referensi transaksi aktif di database.",
-        };
-      }
-      throw dbErr;
-    }
-
+    const deleted = await deleteUser(parsed.data.id, currentAdmin.userId);
     revalidatePath("/dashboard/users");
 
     return {
       success: true,
-      message: `Akun "${userWithRelations.fullName}" (@${userWithRelations.username}) berhasil dihapus dari sistem.`,
+      message: `Akun "${deleted.fullName}" (@${deleted.username}) berhasil dihapus dari sistem.`,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       success: false,
-      error: error?.message || "Terjadi kesalahan saat menghapus akun pengguna.",
+      error:
+        error instanceof Error ? error.message : "Terjadi kesalahan saat menghapus akun pengguna.",
     };
   }
 }

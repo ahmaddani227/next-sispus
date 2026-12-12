@@ -12,7 +12,7 @@ const db = vi.hoisted(() => {
 });
 vi.mock("@/lib/prisma", () => ({ prisma: db }));
 
-import { AppError } from "@/lib/http/app-error";
+import { AppError } from "@/lib/app-error";
 import { commitImport, previewImport } from "@/features/books/services/import.service";
 
 const rows = [

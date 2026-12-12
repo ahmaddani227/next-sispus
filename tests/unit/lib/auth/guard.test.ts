@@ -17,7 +17,7 @@ vi.mock("@/lib/auth/session", () => ({
   validateSession,
 }));
 
-import { requireApiRole } from "@/lib/auth/guard";
+import { requireActionRole } from "@/lib/auth/guard";
 
 const mockUser = (user: TokenPayload | null) => {
   if (!user) {
@@ -36,30 +36,30 @@ beforeEach(() => {
   validateSession.mockResolvedValue(null);
 });
 
-describe("requireApiRole", () => {
+describe("requireActionRole", () => {
   it("401 jika belum login", async () => {
     mockUser(null);
-    await expect(requireApiRole()).rejects.toMatchObject({ status: 401 });
+    await expect(requireActionRole()).rejects.toMatchObject({ status: 401 });
   });
 
   it("mengizinkan ADMIN dan PETUGAS", async () => {
     for (const role of ["ADMIN", "PETUGAS"] as const) {
       mockUser({ userId: "u1", username: "a", fullName: "A", role });
-      await expect(requireApiRole()).resolves.toMatchObject({ userId: "u1", role });
+      await expect(requireActionRole()).resolves.toMatchObject({ userId: "u1", role });
     }
   });
 
   it("bisa membatasi hanya ADMIN", async () => {
     mockUser({ userId: "u1", username: "a", fullName: "A", role: "PETUGAS" });
-    await expect(requireApiRole(["ADMIN"])).rejects.toMatchObject({ status: 403 });
+    await expect(requireActionRole(["ADMIN"])).rejects.toMatchObject({ status: 403 });
   });
 
   it("bypass dev hanya aktif di luar production", async () => {
     vi.stubEnv("BOOKS_DEV_BYPASS_AUTH", "true");
-    await expect(requireApiRole()).resolves.toMatchObject({ role: "ADMIN" });
+    await expect(requireActionRole()).resolves.toMatchObject({ role: "ADMIN" });
 
     vi.stubEnv("NODE_ENV", "production");
     mockUser(null);
-    await expect(requireApiRole()).rejects.toMatchObject({ status: 401 });
+    await expect(requireActionRole()).rejects.toMatchObject({ status: 401 });
   });
 });
