@@ -1,3 +1,1 @@
-import Cases from "./components/Cases";
-
-export default Cases;
+export { default as Cases } from "./components/cases";

@@ -1,7 +1,5 @@
-import {
-  LoanExtensionsManagement,
-  getLoanExtensionsPageDataAction,
-} from "@/features/loan-extensions";
+import { LoanExtensionsManagement } from "@/features/loan-extensions";
+import { getLoanExtensionsPageDataAction } from "@/features/loan-extensions/actions/loan-extensions.actions";
 import { requireRole } from "@/lib/auth/guard";
 import type { Metadata } from "next";
 

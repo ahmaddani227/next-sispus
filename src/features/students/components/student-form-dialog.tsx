@@ -3,19 +3,21 @@
 import { useEffect, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Info, PencilLine, UserPlus, X } from "lucide-react";
+import { Info, PencilLine, UserPlus } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import {
   createStudentAction,
   updateStudentAction,
-} from "../actions/student.actions";
+} from "../actions/students.actions";
 import {
   createStudentSchema,
   type CreateStudentInput,
-} from "../schemas/student.schema";
+} from "../schemas/students.schema";
 import type {
   StudentClassOption,
   StudentItem,
-} from "../types/student.types";
+} from "../types/students.types";
 
 interface StudentFormDialogProps {
   open: boolean;
@@ -44,6 +46,8 @@ export function StudentFormDialog({
     handleSubmit,
     reset,
     setError,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<CreateStudentInput>({
     defaultValues: {
@@ -65,7 +69,7 @@ export function StudentFormDialog({
     }
   }, [open, initialData, reset]);
 
-  if (!open) return null;
+  const selectedClassId = watch("classId") ?? "";
 
   const activeClasses = classOptions.filter(
     (cls) => cls.isActive || cls.id === initialData?.classId
@@ -116,38 +120,27 @@ export function StudentFormDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+    <Dialog open={open} onOpenChange={(v) => { if (!isPending) onOpenChange(v); }}>
+      <DialogContent className="max-w-lg p-6">
         {/* Header */}
-        <div className="mb-5 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-              {isEdit ? (
-                <PencilLine className="h-5 w-5" />
-              ) : (
-                <UserPlus className="h-5 w-5" />
-              )}
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                {isEdit ? "Edit Data Anggota Siswa" : "Tambah Anggota Siswa Baru"}
-              </h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                {isEdit && initialData
-                  ? `Perbarui informasi siswa NIS: ${initialData.nis} (${initialData.fullName})`
-                  : "Registrasi keanggotaan perpustakaan siswa MI & MTs."}
-              </p>
-            </div>
+        <div className="mb-1 flex items-start gap-3 pr-6">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+            {isEdit ? (
+              <PencilLine className="h-5 w-5" />
+            ) : (
+              <UserPlus className="h-5 w-5" />
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            disabled={isPending}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Tutup dialog"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {isEdit ? "Edit Data Anggota Siswa" : "Tambah Anggota Siswa Baru"}
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {isEdit && initialData
+                ? `Perbarui informasi siswa NIS: ${initialData.nis} (${initialData.fullName})`
+                : "Registrasi keanggotaan perpustakaan siswa MI & MTs."}
+            </p>
+          </div>
         </div>
 
         {/* Form */}
@@ -206,20 +199,23 @@ export function StudentFormDialog({
               >
                 Kelas &amp; Rombel
               </label>
-              <select
+              <SearchableSelect
                 id="student-class"
+                value={selectedClassId}
+                onChange={(val) => setValue("classId", val, { shouldValidate: true })}
+                options={[
+                  { value: "", label: "-- Tanpa Kelas --" },
+                  ...activeClasses.map((cls) => ({
+                    value: cls.id,
+                    label: `${cls.name} (${cls.academicYear})${!cls.isActive ? " - Nonaktif" : ""}`,
+                  })),
+                ]}
+                placeholder="Pilih kelas & rombel..."
+                searchPlaceholder="Cari nama kelas atau tahun ajaran..."
+                emptyText="Kelas tidak ditemukan."
+                hasError={Boolean(errors.classId)}
                 disabled={isPending}
-                {...register("classId")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                <option value="">-- Tanpa Kelas --</option>
-                {activeClasses.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    {cls.name} ({cls.academicYear})
-                    {!cls.isActive ? " - Nonaktif" : ""}
-                  </option>
-                ))}
-              </select>
+              />
               {errors.classId && (
                 <p className="mt-1 text-xs text-red-500">
                   {errors.classId.message}
@@ -279,7 +275,7 @@ export function StudentFormDialog({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

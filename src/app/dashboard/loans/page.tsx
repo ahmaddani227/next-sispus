@@ -1,4 +1,5 @@
-import { LoansManagement, getLoansPageDataAction } from "@/features/loans";
+import { LoansManagement } from "@/features/loans";
+import { getLoansPageDataAction } from "@/features/loans/actions/loans.actions";
 import { requireRole } from "@/lib/auth/guard";
 import type { Metadata } from "next";
 

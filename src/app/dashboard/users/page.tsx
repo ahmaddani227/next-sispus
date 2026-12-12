@@ -1,6 +1,6 @@
-import Pengguna from "@/features/pengguna";
+import { Users } from "@/features/users";
 import { requireRole } from "@/lib/auth/guard";
-import { getPenggunaListAction } from "@/features/pengguna/actions/pengguna.actions";
+import { getPenggunaListAction } from "@/features/users/actions/users.actions";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -9,9 +9,9 @@ export const metadata: Metadata = {
     "Pengelolaan akun staf, otorisasi hak akses, dan penugasan role pustakawan madrasah MI & MTs Ar-Rasyid.",
 };
 
-export default async function PenggunaPage() {
+export default async function UsersPage() {
   await requireRole(["ADMIN"]);
   const res = await getPenggunaListAction();
 
-  return <Pengguna initialUsers={res.data ?? []} />;
+  return <Users initialUsers={res.data ?? []} />;
 }

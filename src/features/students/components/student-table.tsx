@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Users,
 } from "lucide-react";
-import type { StudentItem } from "../types/student.types";
+import type { StudentItem } from "../types/students.types";
 
 interface StudentTableProps {
   students: StudentItem[];

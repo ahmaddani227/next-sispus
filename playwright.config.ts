@@ -12,7 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests/e2e',
   /* Jalankan test secara sekuensial agar tidak terjadi race condition pada database session & system_settings */
   fullyParallel: false,
   workers: 1,

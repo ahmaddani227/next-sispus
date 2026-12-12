@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { StudentPageClient } from "@/features/students/components/student-page-client";
+import { StudentPageClient } from "@/features/students";
 import {
   getStudentClassOptions,
   getStudents,
-} from "@/features/students/services/student.service";
+} from "@/features/students/services/students.service";
 
 export const dynamic = "force-dynamic";
 

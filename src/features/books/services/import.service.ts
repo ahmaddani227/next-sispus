@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { AppError } from "@/lib/http/app-error";
-import type { ImportPreview, ImportResult } from "../types";
+import { AppError } from "@/lib/app-error";
+import type { ImportPreview, ImportResult } from "../types/books.types";
 import {
   analyzeImportRows,
   applyDbChecks,
@@ -25,10 +25,12 @@ export async function buildImportPlan(raw: RawImportRow[]) {
   if (analysis.fileError) throw new AppError(422, analysis.fileError);
 
   const codes = analysis.rows.map((r) => r.copyCode).filter((c): c is string => !!c);
-  const existing = codes.length
-    ? await prisma.bookCopy.findMany({ where: { copyCode: { in: codes } }, select: { copyCode: true } })
-    : [];
-  const shelves = await prisma.shelf.findMany({ select: { id: true, code: true } });
+  const [existing, shelves] = await Promise.all([
+    codes.length
+      ? prisma.bookCopy.findMany({ where: { copyCode: { in: codes } }, select: { copyCode: true } })
+      : Promise.resolve([]),
+    prisma.shelf.findMany({ select: { id: true, code: true } }),
+  ]);
 
   const rows = applyDbChecks(analysis.rows, {
     existingCodes: new Set(existing.map((e) => e.copyCode)),
@@ -61,27 +63,36 @@ export async function commitImport(raw: RawImportRow[]): Promise<ImportResult> {
       reason: r.messages.filter((m) => m.level === "error").map((m) => m.text).join(" "),
     }));
 
+  const needed = groups.reduce((n, g) => n + g.copyCodes.filter((c) => c === null).length, 0);
+
   // Judul yang sudah ada di database → eksemplar ditambahkan ke buku tersebut (tidak membuat buku ganda).
-  const existingBooks = await prisma.book.findMany({
-    select: { id: true, title: true, author: true, publicationYear: true },
-  });
+  // Ambil kode otomatis secara paralel hanya jika memang ada baris tanpa No Buku.
+  const [existingBooks, existingAuto] = await Promise.all([
+    prisma.book.findMany({
+      select: { id: true, title: true, author: true, publicationYear: true },
+    }),
+    needed > 0
+      ? prisma.bookCopy.findMany({
+          where: { copyCode: { startsWith: COPY_PREFIX } },
+          select: { copyCode: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
   const bookIdByKey = new Map<string, string>();
   for (const b of existingBooks) {
     const k = bookKey(b.title, b.author, b.publicationYear);
     if (!bookIdByKey.has(k)) bookIdByKey.set(k, b.id);
   }
 
-  // Kode otomatis untuk baris tanpa No Buku.
-  const existingAuto = await prisma.bookCopy.findMany({
-    where: { copyCode: { startsWith: COPY_PREFIX } },
-    select: { copyCode: true },
-  });
-  const usedCodes = [
-    ...existingAuto.map((c) => c.copyCode),
-    ...groups.flatMap((g) => g.copyCodes.filter((c): c is string => !!c)),
-  ];
-  const needed = groups.reduce((n, g) => n + g.copyCodes.filter((c) => c === null).length, 0);
-  const autoCodes = generateCopyCodes(usedCodes, needed);
+  const usedCodes =
+    needed > 0
+      ? [
+          ...existingAuto.map((c) => c.copyCode),
+          ...groups.flatMap((g) => g.copyCodes.filter((c): c is string => !!c)),
+        ]
+      : [];
+  const autoCodes = needed > 0 ? generateCopyCodes(usedCodes, needed) : [];
   let autoIdx = 0;
 
   const newBooks: {

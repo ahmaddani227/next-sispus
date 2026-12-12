@@ -1,28 +1,17 @@
-export type UserRole = "ADMIN" | "PETUGAS" | "KEPALA_PERPUSTAKAAN";
-
-export interface UserProfile {
-  name: string;
-  role: string;
-  roleType: UserRole;
-  nip: string;
-  avatarUrl?: string;
-  initials: string;
-}
-
-export type MetricBadgeVariant =
+export type DashboardMetricBadgeVariant =
   | "success"
   | "neutral"
   | "info"
   | "warning"
   | "danger";
 
-export interface MetricItem {
+export interface DashboardMetricItem {
   id: string;
   title: string;
   value: string;
   unit: string;
   badgeText: string;
-  badgeVariant: MetricBadgeVariant;
+  badgeVariant: DashboardMetricBadgeVariant;
   description: string;
   iconName:
     | "book-open"
@@ -37,7 +26,12 @@ export interface MetricItem {
   highlightColor?: string;
 }
 
-export type TransactionStatus = "RETURNED" | "BORROWED" | "OVERDUE";
+export type TransactionStatus =
+  | "RETURNED"
+  | "BORROWED"
+  | "OVERDUE"
+  | "DAMAGED"
+  | "LOST";
 
 export interface TransactionRecord {
   id: string;
@@ -63,15 +57,14 @@ export interface TransactionRecord {
   statusLabel: string;
 }
 
-export interface NavItem {
-  label: string;
-  href: string;
-  icon: string;
-  isActive?: boolean;
-  badge?: string;
+export interface DashboardStats {
+  totalBorrowedCopies: number;
+  totalOverdueLoans: number;
+  recentCount: number;
 }
 
-export interface NavSection {
-  title: string;
-  items: NavItem[];
+export interface DashboardData {
+  metrics: DashboardMetricItem[];
+  transactions: TransactionRecord[];
+  stats: DashboardStats;
 }

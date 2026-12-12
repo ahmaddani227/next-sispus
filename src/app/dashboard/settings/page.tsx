@@ -1,4 +1,4 @@
-import Settings from "@/features/settings";
+import { Settings } from "@/features/settings";
 import { requireRole } from "@/lib/auth/guard";
 import { getSystemSettingsAction } from "@/features/settings/actions/settings.actions";
 import { DEFAULT_SETTINGS } from "@/features/settings/types/settings.types";

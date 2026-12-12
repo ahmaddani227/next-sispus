@@ -1,11 +1,8 @@
-import type { CirculationSettings } from "@/lib/circulation-utils";
+import type { CirculationSettings } from "@/lib/circulation/circulation-utils";
 
 export type LoanDetailStatus = "BORROWED" | "RETURNED" | "DAMAGED" | "LOST";
 export type BookCopyStatus = "AVAILABLE" | "BORROWED" | "DAMAGED" | "LOST";
 export type StudentStatus = "ACTIVE" | "INACTIVE";
-export type ReturnCondition = "GOOD" | "PROBLEM";
-export type ReturnProblemType = "DAMAGED" | "LOST";
-export type ReplacementType = "REPAIR" | "REPLACE_BOOK";
 
 export interface LoanItem {
   id: string; // loan_transaction_details.id
@@ -119,14 +116,6 @@ export interface LoanEditData {
   detailId: string;
   bookCopyId: string;
   dueDateYmd: string;
-}
-
-export interface LoanReturnData {
-  detailId: string;
-  returnCondition: ReturnCondition;
-  problemType?: ReturnProblemType | null;
-  replacementType?: ReplacementType | null;
-  description?: string;
 }
 
 export interface QuickStudentInput {

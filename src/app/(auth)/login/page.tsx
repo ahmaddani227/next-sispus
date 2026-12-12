@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Login } from "@/features/auth/components/Login";
+import { Login } from "@/features/auth";
 
 export const metadata: Metadata = {
   title: "Login Petugas - SIPUS Ar-Rasyid",

@@ -26,14 +26,14 @@ import {
   getStudentClassOptionsAction,
   getStudentDetailAction,
   getStudentsAction,
-} from "../actions/student.actions";
+} from "../actions/students.actions";
 import type {
   StudentClassOption,
   StudentDetailItem,
   StudentFilterParams,
   StudentItem,
   StudentListResponse,
-} from "../types/student.types";
+} from "../types/students.types";
 import { StudentDetailDialog } from "./student-detail-dialog";
 import { StudentFormDialog } from "./student-form-dialog";
 import { StudentImportDialog } from "./student-import-dialog";

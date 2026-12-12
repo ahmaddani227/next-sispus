@@ -1,3 +1,1 @@
-import Returns from "./components/Returns";
-
-export default Returns;
+export { default as Returns } from "./components/returns";

@@ -15,11 +15,6 @@ export const adminNavSections: NavSection[] = [
     title: "Data Master",
     items: [
       {
-        label: "Data Master",
-        href: "/dashboard/master-data",
-        icon: "database",
-      },
-      {
         label: "Data Buku",
         href: "/dashboard/books",
         icon: "book-open",
@@ -28,11 +23,6 @@ export const adminNavSections: NavSection[] = [
         label: "Rak & Lokasi",
         href: "/dashboard/shelves",
         icon: "map-pin",
-      },
-      {
-        label: "Import Buku",
-        href: "/dashboard/books/import",
-        icon: "file-up"
       },
       {
         label: "Data Siswa",
@@ -72,7 +62,7 @@ export const adminNavSections: NavSection[] = [
       },
       {
         label: "Riwayat Transaksi",
-        href: "#riwayat",
+        href: "/dashboard/transactions",
         icon: "history",
       },
     ],
@@ -87,16 +77,16 @@ export const adminNavSections: NavSection[] = [
       },
     ],
   },
-  {
-    title: "Laporan",
-    items: [
-      {
-        label: "Laporan Sirkulasi",
-        href: "#laporan",
-        icon: "file-text",
-      },
-    ],
-  },
+  // {
+  //   title: "Laporan",
+  //   items: [
+  //     {
+  //       label: "Laporan Sirkulasi",
+  //       href: "#laporan",
+  //       icon: "file-text",
+  //     },
+  //   ],
+  // },
   {
     title: "Konfigurasi",
     items: [

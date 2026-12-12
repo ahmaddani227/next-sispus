@@ -17,7 +17,10 @@ export default defineConfig({
   test: {
     environment: "node",
     clearMocks: true,
-    include: ["src/**/*.test.{ts,tsx}"],
-    exclude: ["node_modules/**", "tests/**"],
+    include: [
+      "tests/unit/**/*.test.{ts,tsx}",
+      "tests/integration/**/*.test.{ts,tsx}",
+    ],
+    exclude: ["node_modules/**", "tests/e2e/**"],
   },
 });

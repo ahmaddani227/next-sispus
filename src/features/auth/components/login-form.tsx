@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useLoginForm } from "../hooks/useLoginForm";
+import { useLoginForm } from "../hooks/use-login-form";
 import { cn } from "@/lib/utils";
 
 export function LoginForm() {

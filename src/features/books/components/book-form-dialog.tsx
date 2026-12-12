@@ -1,125 +1,172 @@
 "use client";
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { Button, Field, Modal, inputCls } from "@/components/library/primitives";
-import { useShelves } from "@/features/shelves/hooks/use-shelves";
-import { useCreateBook, useUpdateBook } from "../hooks/use-books";
-import type { BookSummary } from "../types";
 
-interface FormValues {
-  title: string;
-  author: string;
-  edition: string;
-  publicationYear: string;
-  shelfId: string;
-  initialCopies: string;
+import { Plus, AlertCircle } from "lucide-react";
+import { ModalDialog } from "@/components/shared/modal-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { cn } from "@/lib/utils";
+import { BookItem, BookFormData, ShelfOption } from "../types/books.types";
+import { useBookForm } from "../hooks/use-book-form";
+
+interface BookFormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  bookToEdit: BookItem | null;
+  shelfOptions: ShelfOption[];
+  onSave: (formData: BookFormData) => Promise<void> | void;
 }
 
-const EMPTY: FormValues = { title: "", author: "", edition: "", publicationYear: "", shelfId: "", initialCopies: "1" };
+const labelCls = "text-xs font-semibold text-slate-700 dark:text-slate-200";
+const inputCls = "text-xs h-9 bg-white dark:bg-slate-900 border-slate-200 dark:border-border dark:text-slate-100";
+const Err = ({ msg }: { msg?: string }) =>
+  msg ? (
+    <p className="flex items-center gap-1 text-[11px] font-medium text-rose-600">
+      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+      {msg}
+    </p>
+  ) : null;
 
-export function BookFormDialog({ open, book, onClose }: { open: boolean; book: BookSummary | null; onClose: () => void }) {
-  const editing = !!book;
-  const shelves = useShelves();
-  const create = useCreateBook();
-  const update = useUpdateBook();
+export function BookFormDialog({ open, onOpenChange, bookToEdit, shelfOptions, onSave }: BookFormDialogProps) {
   const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<FormValues>({ defaultValues: EMPTY });
-
-  useEffect(() => {
-    if (!open) return;
-    reset(
-      book
-        ? {
-            title: book.title,
-            author: book.author ?? "",
-            edition: book.edition ?? "",
-            publicationYear: book.publicationYear?.toString() ?? "",
-            shelfId: book.shelfId ?? "",
-            initialCopies: "0",
-          }
-        : EMPTY,
-    );
-  }, [open, book, reset]);
-
-  const busy = create.isPending || update.isPending;
-
-  const onSubmit = handleSubmit((v) => {
-    const payload = {
-      title: v.title.trim(),
-      author: v.author.trim() || null,
-      edition: v.edition.trim() || null,
-      publicationYear: v.publicationYear.trim() ? Number(v.publicationYear) : null,
-      shelfId: v.shelfId || null,
-    };
-    const done = { onSuccess: onClose };
-    if (book) update.mutate({ id: book.id, data: payload }, done);
-    else create.mutate({ ...payload, initialCopies: Number(v.initialCopies) || 0 }, done);
-  });
+    isEditing, register, errors, isSubmitting, selectedShelfId, selectedYear,
+    isActive, setIsActive, setShelfId, setPublicationYear, onSubmit, onSubmitDraft,
+  } = useBookForm({ open, bookToEdit, defaultShelfId: shelfOptions[0]?.id ?? "", onSave, onOpenChange });
 
   return (
-    <Modal
+    <ModalDialog
       open={open}
-      title={editing ? "Ubah Buku" : "Tambah Buku"}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Batal
-          </Button>
-          <Button onClick={onSubmit} disabled={busy}>
-            {busy ? "Menyimpan…" : "Simpan"}
-          </Button>
-        </>
-      }
+      onOpenChange={onOpenChange}
+      size="lg"
+      icon={<Plus className="w-4 h-4" />}
+      title={isEditing ? `Edit Data Buku: ${bookToEdit?.title}` : "Tambah Judul Buku & Bibliografi Baru"}
+      description="Masukkan informasi katalog standar perpustakaan madrasah. Data tersimpan langsung ke database."
     >
-      <form onSubmit={onSubmit} className="space-y-4">
-        <Field label="Judul *" error={errors.title?.message}>
-          <input className={inputCls} {...register("title", { required: "Judul wajib diisi", maxLength: { value: 500, message: "Maksimal 500 karakter" } })} />
-        </Field>
-        <Field label="Pengarang" error={errors.author?.message}>
-          <input className={inputCls} {...register("author", { maxLength: { value: 255, message: "Maksimal 255 karakter" } })} />
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Tahun terbit" error={errors.publicationYear?.message}>
-            <input
-              inputMode="numeric"
-              placeholder="mis. 2015"
-              className={inputCls}
-              {...register("publicationYear", {
-                validate: (v) => !v.trim() || (/^\d{4}$/.test(v.trim()) && Number(v) >= 1000) || "Tahun harus 4 digit",
-              })}
+      <form onSubmit={onSubmit} className="p-6 space-y-4 text-xs">
+        {/* Baris 1: Judul & Edisi */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="title" className={labelCls}>Judul Utama Buku <span className="text-rose-500">*</span></Label>
+            <Input
+              id="title"
+              {...register("title")}
+              placeholder="Contoh: Fiqih Madrasah Ibtidaiyah Kelas 5"
+              className={cn(inputCls, errors.title && "border-rose-400 focus-visible:ring-rose-400/20")}
             />
-          </Field>
-          <Field label="Edisi" error={errors.edition?.message}>
-            <input className={inputCls} {...register("edition", { maxLength: { value: 100, message: "Maksimal 100 karakter" } })} />
-          </Field>
+            <Err msg={errors.title?.message} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edition" className={labelCls}>
+              Edisi / Cetakan / Jilid <span className="text-slate-400 font-normal">(Opsional)</span>
+            </Label>
+            <Input id="edition" {...register("edition")} placeholder="Contoh: Cetakan ke-2 / Jilid 2" className={inputCls} />
+            <Err msg={errors.edition?.message} />
+          </div>
         </div>
-        <Field label="Lokasi rak" hint="Boleh dikosongkan dan diisi kemudian.">
-          <select className={inputCls} {...register("shelfId")}>
-            <option value="">— Belum ditentukan —</option>
-            {shelves.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.code} · {s.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {!editing && (
-          <Field label="Jumlah eksemplar awal" hint="Kode eksemplar dibuat otomatis (COPY-001, dst.). Bisa ditambah nanti." error={errors.initialCopies?.message}>
-            <input
+
+        {/* Baris 2: Pengarang & Tahun */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="author" className={labelCls}>
+              Pengarang Utama / Penulis <span className="text-slate-400 font-normal">(Opsional)</span>
+            </Label>
+            <Input id="author" {...register("author")} placeholder="Contoh: Prof. Dr. H. Abdul Wahid, M.Ag" className={inputCls} />
+            <Err msg={errors.author?.message} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="publicationYear" className={labelCls}>
+              Tahun Terbit <span className="text-slate-400 font-normal">(Opsional)</span>
+            </Label>
+            <Input
+              id="publicationYear"
               type="number"
-              min={0}
-              max={100}
-              className={inputCls}
-              {...register("initialCopies", { min: { value: 0, message: "Minimal 0" }, max: { value: 100, message: "Maksimal 100" } })}
+              inputMode="numeric"
+              min={1000}
+              max={9999}
+              placeholder="Contoh: 2024"
+              value={selectedYear ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                setPublicationYear(raw === "" ? null : Number(raw));
+              }}
+              className={cn(inputCls, errors.publicationYear && "border-rose-400 focus-visible:ring-rose-400/20")}
             />
-          </Field>
+            <Err msg={errors.publicationYear?.message} />
+          </div>
+        </div>
+
+        {/* Baris 3: Rak & Jumlah eksemplar awal */}
+        <div className={cn("grid grid-cols-1 gap-4", !isEditing && "sm:grid-cols-3")}>
+          <div className={cn("space-y-1.5", !isEditing && "sm:col-span-2")}>
+            <Label htmlFor="shelf" className={labelCls}>Lokasi Rak Fisik <span className="text-rose-500">*</span></Label>
+            <SearchableSelect
+              id="shelf"
+              value={selectedShelfId}
+              onChange={setShelfId}
+              options={shelfOptions.map((s) => ({ value: s.id, label: `${s.code} - ${s.name}`, sublabel: s.description ?? undefined }))}
+              placeholder="Pilih lokasi penempatan rak fisik..."
+              searchPlaceholder="Cari kode atau nama rak..."
+              emptyText="Belum ada rak. Tambahkan dulu di menu Rak & Lokasi."
+              hasError={Boolean(errors.shelfId)}
+            />
+            <Err msg={errors.shelfId?.message} />
+          </div>
+          {!isEditing && (
+            <div className="space-y-1.5">
+              <Label htmlFor="initialCopies" className={labelCls}>Jumlah Eksemplar Awal <span className="text-rose-500">*</span></Label>
+              <Input
+                id="initialCopies"
+                type="number"
+                min={0}
+                max={100}
+                {...register("initialCopies", { valueAsNumber: true })}
+                className={inputCls}
+              />
+              <Err msg={errors.initialCopies?.message} />
+            </div>
+          )}
+        </div>
+        {!isEditing && (
+          <p className="text-[11px] text-slate-500 dark:text-muted-foreground -mt-1">
+            Kode eksemplar dibuat otomatis (COPY-001, COPY-002, …). Kode khusus dapat ditambahkan lewat tombol Eksemplar.
+          </p>
         )}
+
+        {/* Footer */}
+        <div className="pt-4 border-t border-slate-100 dark:border-border flex flex-wrap items-center justify-between gap-3">
+          {!isEditing ? (
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+              <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} className="w-4 h-4" />
+              Aktifkan di OPAC &amp; Sirkulasi
+            </label>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-2.5">
+            <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+              Batal
+            </Button>
+            {!isEditing && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => onSubmitDraft()}
+                className="text-xs font-semibold cursor-pointer"
+              >
+                Simpan sebagai Draf
+              </Button>
+            )}
+            <Button type="submit" size="sm" disabled={isSubmitting} className="gap-1.5 text-xs font-bold text-white bg-slate-800 hover:bg-slate-900 dark:bg-emerald-800 dark:hover:bg-emerald-900 shadow-xs cursor-pointer">
+              {!isEditing && <Plus className="w-3.5 h-3.5" />}
+              {isSubmitting ? "Menyimpan..." : isEditing ? "Simpan Perubahan" : "Simpan & Daftarkan Buku"}
+            </Button>
+          </div>
+        </div>
       </form>
-    </Modal>
+    </ModalDialog>
   );
 }

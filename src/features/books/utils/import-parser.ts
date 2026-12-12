@@ -1,8 +1,5 @@
-/**
- * Logika murni (tanpa database/React) untuk import data buku lama — PRD bagian 9.
- * Dipakai server untuk preview & commit, sehingga mudah diuji.
- */
-import type { ImportColumns, ImportMessage, ImportRow, ImportSummary } from "../types";
+/** Logika parsing dan validasi import data buku. */
+import type { ImportColumns, ImportMessage, ImportRow, ImportSummary } from "../types/books.types";
 
 export type RawImportRow = Record<string, unknown>;
 type Field = "title" | "author" | "publicationYear" | "copyCode" | "edition" | "shelfCode";
@@ -16,7 +13,7 @@ const ALIASES: Record<Field, string[]> = {
   edition: ["edisi", "edition"],
   shelfCode: ["rak", "koderak", "shelf", "shelfcode"],
 };
-/** Kolom yang sengaja diabaikan (PRD: penerbit tidak dimigrasikan; "No" hanya nomor urut). */
+/** Kolom yang diabaikan saat import. */
 const IGNORED = ["no", "nomor", "nourut", "penerbit", "publisher"];
 
 export const normalizeHeader = (h: string) => h.toLowerCase().replace(/[^a-z0-9]/g, "");

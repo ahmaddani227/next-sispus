@@ -1,4 +1,4 @@
-import Returns from "@/features/returns";
+import { Returns } from "@/features/returns";
 import { getActiveLoansAction } from "@/features/returns/actions/returns.actions";
 import { requireRole } from "@/lib/auth/guard";
 import type { Metadata } from "next";

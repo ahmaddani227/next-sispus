@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { AppError } from "@/lib/http/app-error";
-import type { ShelfInput } from "../schemas/shelf.schema";
+import { AppError } from "@/lib/app-error";
+import type { ShelfInput } from "../schemas/shelves.schema";
 
 export interface ShelfItem {
   id: string;
@@ -13,7 +13,13 @@ export interface ShelfItem {
 export async function listShelves(): Promise<ShelfItem[]> {
   const rows = await prisma.shelf.findMany({
     orderBy: { code: "asc" },
-    include: { _count: { select: { books: true } } },
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      description: true,
+      _count: { select: { books: true } },
+    },
   });
   return rows.map((s) => ({
     id: s.id,
@@ -40,9 +46,11 @@ export async function updateShelf(id: string, input: ShelfInput) {
 
 /** Menghapus rak tidak menghapus buku: shelf_id pada buku menjadi NULL (ON DELETE SET NULL). */
 export async function deleteShelf(id: string) {
-  const current = await prisma.shelf.findUnique({ where: { id }, select: { id: true } });
+  const [current, affectedBooks] = await Promise.all([
+    prisma.shelf.findUnique({ where: { id }, select: { id: true } }),
+    prisma.book.count({ where: { shelfId: id } }),
+  ]);
   if (!current) throw new AppError(404, "Rak tidak ditemukan.");
-  const affectedBooks = await prisma.book.count({ where: { shelfId: id } });
   await prisma.shelf.delete({ where: { id } });
   return { deleted: true, affectedBooks };
 }

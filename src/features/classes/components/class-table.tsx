@@ -3,11 +3,12 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Pencil, Power, Trash2, Users } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import {
   deleteClassAction,
   toggleClassStatusAction,
-} from "../actions/class.actions";
-import type { ClassItem } from "../types/class.types";
+} from "../actions/classes.actions";
+import type { ClassItem } from "../types/classes.types";
 
 interface ClassTableProps {
   classes: ClassItem[];
@@ -18,6 +19,7 @@ interface ClassTableProps {
 export function ClassTable({ classes, onEdit, onRefresh }: ClassTableProps) {
   const [isPending, startTransition] = useTransition();
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [classToDelete, setClassToDelete] = useState<ClassItem | null>(null);
 
   const handleToggleStatus = (item: ClassItem) => {
     setActiveId(item.id);
@@ -35,7 +37,7 @@ export function ClassTable({ classes, onEdit, onRefresh }: ClassTableProps) {
     });
   };
 
-  const handleDelete = (item: ClassItem) => {
+  const handleDeleteClick = (item: ClassItem) => {
     const studentCount = item._count?.students ?? 0;
     if (studentCount > 0) {
       toast.error(
@@ -43,16 +45,17 @@ export function ClassTable({ classes, onEdit, onRefresh }: ClassTableProps) {
       );
       return;
     }
+    setClassToDelete(item);
+  };
 
-    const confirmed = window.confirm(
-      `Yakin ingin menghapus kelas "${item.name}" (${item.academicYear})?`
-    );
-    if (!confirmed) return;
-
-    setActiveId(item.id);
+  const handleConfirmDelete = () => {
+    if (!classToDelete) return;
+    const target = classToDelete;
+    setActiveId(target.id);
     startTransition(async () => {
-      const result = await deleteClassAction(item.id);
+      const result = await deleteClassAction(target.id);
       setActiveId(null);
+      setClassToDelete(null);
 
       if (!result.success) {
         toast.error(result.message);
@@ -149,7 +152,7 @@ export function ClassTable({ classes, onEdit, onRefresh }: ClassTableProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(item)}
+                        onClick={() => handleDeleteClick(item)}
                         disabled={isRowBusy || studentCount > 0}
                         title={
                           studentCount > 0
@@ -168,6 +171,23 @@ export function ClassTable({ classes, onEdit, onRefresh }: ClassTableProps) {
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(classToDelete)}
+        onOpenChange={(v) => {
+          if (!v && !isPending) setClassToDelete(null);
+        }}
+        title="Hapus Data Kelas?"
+        description={
+          classToDelete
+            ? `Yakin ingin menghapus kelas "${classToDelete.name}" (${classToDelete.academicYear}) secara permanen?`
+            : ""
+        }
+        confirmLabel="Hapus Kelas"
+        variant="danger"
+        isLoading={isPending}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

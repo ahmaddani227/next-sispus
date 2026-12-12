@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { LogOut, Loader2 } from "lucide-react";
 import { logoutAction } from "../actions/auth.actions";
-import { useAuthStore } from "../stores/useAuthStore";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useAuthStore } from "../stores/use-auth-store";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { cn } from "@/lib/utils";
 
 interface LogoutButtonProps {

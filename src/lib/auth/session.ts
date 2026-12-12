@@ -1,12 +1,15 @@
+import type { Prisma } from "@prisma-client";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "./token";
+
+type DbClient = typeof prisma | Prisma.TransactionClient;
 
 // Buat session baru di database
 export async function createSession(
   userId: string,
   refreshToken: string,
   rememberMe: boolean = false,
-  dbClient: any = prisma
+  dbClient: DbClient = prisma
 ) {
   const durationDays = rememberMe ? 30 : 7;
   const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000);
@@ -64,7 +67,7 @@ export async function validateSession(refreshToken: string) {
 /**
  * Cabut (revoke) session tertentu (logout perangkat saat ini)
  */
-export async function revokeSession(refreshToken: string, dbClient: any = prisma) {
+export async function revokeSession(refreshToken: string, dbClient: DbClient = prisma) {
   const refreshTokenHash = hashToken(refreshToken);
 
   return dbClient.userSession.updateMany({
@@ -81,7 +84,7 @@ export async function revokeSession(refreshToken: string, dbClient: any = prisma
 /**
  * Cabut semua session aktif milik user (logout dari semua perangkat)
  */
-export async function revokeAllUserSessions(userId: string, dbClient: any = prisma) {
+export async function revokeAllUserSessions(userId: string, dbClient: DbClient = prisma) {
   return dbClient.userSession.updateMany({
     where: {
       userId,
