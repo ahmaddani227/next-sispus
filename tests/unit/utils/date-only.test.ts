@@ -70,7 +70,7 @@ describe("todayDateOnly (zona WIB)", () => {
   });
 });
 
-describe("Aturan skorsing PRD 5.1-5.2", () => {
+describe("Aturan perhitungan skorsing keterlambatan", () => {
   const due = parseYmd("2024-09-10");
   const ret = parseYmd("2024-09-13");
 

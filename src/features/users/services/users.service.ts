@@ -94,21 +94,29 @@ export async function updateUser(
     newPasswordHash = await hashPassword(password);
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({
-      where: { id },
-      data: {
-        fullName: nama.trim(),
-        username: cleanUsername,
-        role,
-        ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}),
-      },
-    });
+  const updateData = {
+    fullName: nama.trim(),
+    username: cleanUsername,
+    role,
+    ...(newPasswordHash ? { passwordHash: newPasswordHash } : {}),
+  };
 
-    if (newPasswordHash) {
+  if (newPasswordHash) {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: updateData,
+        select: { id: true },
+      });
       await revokeAllUserSessions(id, tx);
-    }
-  });
+    });
+  } else {
+    await prisma.user.update({
+      where: { id },
+      data: updateData,
+      select: { id: true },
+    });
+  }
 
   return { nama, username: cleanUsername };
 }
@@ -134,16 +142,22 @@ export async function toggleUserStatus(
 
   const nextStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.update({
+  if (nextStatus === "INACTIVE") {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: { status: nextStatus },
+        select: { id: true },
+      });
+      await revokeAllUserSessions(id, tx);
+    });
+  } else {
+    await prisma.user.update({
       where: { id },
       data: { status: nextStatus },
+      select: { id: true },
     });
-
-    if (nextStatus === "INACTIVE") {
-      await revokeAllUserSessions(id, tx);
-    }
-  });
+  }
 
   return {
     fullName: user.fullName,

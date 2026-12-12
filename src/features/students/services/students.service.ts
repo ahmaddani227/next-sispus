@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { compareClassItems } from "@/features/classes/utils/sort-classes";
+import { diffInDays, todayDateOnly } from "@/utils/date-only";
 import {
   studentImportRowSchema,
   type CreateStudentInput,
@@ -21,19 +22,7 @@ import type {
 
 const DEFAULT_MAX_ACTIVE_LOANS = 2;
 const DEFAULT_LOAN_DAYS = 7;
-
-function getStartOfToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
-function isSameCalendarDay(a: Date, b: Date) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
+const STUDENT_IMPORT_CHUNK_SIZE = 1000;
 
 export async function getLibraryLoanConfig() {
   try {
@@ -41,6 +30,8 @@ export async function getLibraryLoanConfig() {
       where: {
         settingKey: {
           in: [
+            "MAX_ACTIVE_LOANS",
+            "DEFAULT_LOAN_DAYS",
             "max_active_loans",
             "max_books_per_student",
             "default_loan_days",
@@ -48,14 +39,22 @@ export async function getLibraryLoanConfig() {
           ],
         },
       },
+      select: {
+        settingKey: true,
+        value: true,
+      },
     });
 
     const map = new Map(settings.map((s) => [s.settingKey, s.value]));
 
     const rawMaxLoans =
-      map.get("max_active_loans") ?? map.get("max_books_per_student");
+      map.get("MAX_ACTIVE_LOANS") ??
+      map.get("max_active_loans") ??
+      map.get("max_books_per_student");
     const rawLoanDays =
-      map.get("default_loan_days") ?? map.get("loan_duration_days");
+      map.get("DEFAULT_LOAN_DAYS") ??
+      map.get("default_loan_days") ??
+      map.get("loan_duration_days");
 
     const parsedMaxLoans = rawMaxLoans ? Number.parseInt(rawMaxLoans, 10) : NaN;
     const parsedLoanDays = rawLoanDays ? Number.parseInt(rawLoanDays, 10) : NaN;
@@ -92,7 +91,7 @@ export async function getStudentClassOptions(): Promise<StudentClassOption[]> {
 }
 
 export async function getStudentStats(): Promise<StudentStats> {
-  const today = getStartOfToday();
+  const today = todayDateOnly();
 
   const [
     totalStudents,
@@ -150,7 +149,7 @@ export async function getStudents(
     pageSize = 10,
   } = filters;
 
-  const today = getStartOfToday();
+  const today = todayDateOnly();
   const whereConditions: Record<string, unknown>[] = [];
 
   if (search.trim() !== "") {
@@ -238,7 +237,14 @@ export async function getStudents(
       skip,
       take: pageSize,
       orderBy: [{ createdAt: "desc" }, { fullName: "asc" }],
-      include: {
+      select: {
+        id: true,
+        nis: true,
+        fullName: true,
+        classId: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
         class: {
           select: {
             id: true,
@@ -252,12 +258,13 @@ export async function getStudents(
               some: { status: "BORROWED" },
             },
           },
-          include: {
+          select: {
             details: {
               where: { status: "BORROWED" },
-              include: {
+              select: {
+                dueDate: true,
                 bookCopy: {
-                  include: {
+                  select: {
                     book: {
                       select: { title: true },
                     },
@@ -272,6 +279,7 @@ export async function getStudents(
             status: "ACTIVE",
             endDate: { gte: today },
           },
+          select: { endDate: true },
           orderBy: { endDate: "desc" },
           take: 1,
         },
@@ -333,12 +341,19 @@ export async function getStudents(
 async function buildStudentDetail(
   where: { id: string } | { nis: string }
 ): Promise<StudentDetailItem | null> {
-  const today = getStartOfToday();
+  const today = todayDateOnly();
 
   const [row, config] = await Promise.all([
     prisma.student.findUnique({
       where,
-      include: {
+      select: {
+        id: true,
+        nis: true,
+        fullName: true,
+        classId: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
         class: {
           select: {
             id: true,
@@ -348,11 +363,18 @@ async function buildStudentDetail(
         },
         loanTransactions: {
           orderBy: { loanDate: "desc" },
-          include: {
+          select: {
+            loanDate: true,
             details: {
-              include: {
+              select: {
+                id: true,
+                dueDate: true,
+                returnedAt: true,
+                status: true,
+                lateDays: true,
                 bookCopy: {
-                  include: {
+                  select: {
+                    copyCode: true,
                     book: {
                       select: { title: true },
                     },
@@ -367,6 +389,7 @@ async function buildStudentDetail(
             status: "ACTIVE",
             endDate: { gte: today },
           },
+          select: { endDate: true },
           orderBy: { endDate: "desc" },
           take: 1,
         },
@@ -386,22 +409,16 @@ async function buildStudentDetail(
 
   for (const tx of row.loanTransactions) {
     for (const detail of tx.details) {
-      const dueDate = new Date(detail.dueDate);
-      const dueDay = new Date(
-        dueDate.getFullYear(),
-        dueDate.getMonth(),
-        dueDate.getDate()
-      );
-
       if (detail.status === "BORROWED") {
+        const daysLeft = diffInDays(detail.dueDate, today);
         activeLoans.push({
           detailId: detail.id,
           bookTitle: detail.bookCopy.book.title,
           copyCode: detail.bookCopy.copyCode,
           loanDate: tx.loanDate,
           dueDate: detail.dueDate,
-          isOverdue: today > dueDay,
-          isDueToday: isSameCalendarDay(today, dueDay),
+          isOverdue: daysLeft < 0,
+          isDueToday: daysLeft === 0,
         });
       } else {
         completedLoans.push({
@@ -465,22 +482,25 @@ export async function getStudentByNis(nis: string) {
 }
 
 export async function createStudent(input: CreateStudentInput) {
-  const existing = await prisma.student.findUnique({
-    where: { nis: input.nis },
-  });
+  const [existing, classExists] = await Promise.all([
+    prisma.student.findUnique({
+      where: { nis: input.nis },
+      select: { id: true },
+    }),
+    input.classId
+      ? prisma.class.findUnique({
+          where: { id: input.classId },
+          select: { id: true },
+        })
+      : Promise.resolve({ id: "" }),
+  ]);
 
   if (existing) {
     throw new Error(`Siswa dengan NIS "${input.nis}" sudah terdaftar.`);
   }
 
-  if (input.classId) {
-    const classExists = await prisma.class.findUnique({
-      where: { id: input.classId },
-      select: { id: true },
-    });
-    if (!classExists) {
-      throw new Error("Kelas yang dipilih tidak ditemukan.");
-    }
+  if (input.classId && !classExists) {
+    throw new Error("Kelas yang dipilih tidak ditemukan.");
   }
 
   return prisma.student.create({
@@ -496,26 +516,35 @@ export async function createStudent(input: CreateStudentInput) {
 export async function updateStudent(input: UpdateStudentInput) {
   const { id, nis, fullName, classId, status } = input;
 
-  const current = await prisma.student.findUnique({ where: { id } });
+  const [current, classExists] = await Promise.all([
+    prisma.student.findUnique({
+      where: { id },
+      select: { id: true, nis: true },
+    }),
+    classId
+      ? prisma.class.findUnique({
+          where: { id: classId },
+          select: { id: true },
+        })
+      : Promise.resolve({ id: "" }),
+  ]);
+
   if (!current) {
     throw new Error("Data siswa tidak ditemukan.");
   }
 
   if (nis && nis !== current.nis) {
-    const duplicate = await prisma.student.findUnique({ where: { nis } });
+    const duplicate = await prisma.student.findUnique({
+      where: { nis },
+      select: { id: true },
+    });
     if (duplicate) {
       throw new Error(`NIS "${nis}" sudah digunakan oleh siswa lain.`);
     }
   }
 
-  if (classId) {
-    const classExists = await prisma.class.findUnique({
-      where: { id: classId },
-      select: { id: true },
-    });
-    if (!classExists) {
-      throw new Error("Kelas yang dipilih tidak ditemukan.");
-    }
+  if (classId && !classExists) {
+    throw new Error("Kelas yang dipilih tidak ditemukan.");
   }
 
   return prisma.student.update({
@@ -530,7 +559,10 @@ export async function updateStudent(input: UpdateStudentInput) {
 }
 
 export async function toggleStudentStatus(id: string) {
-  const current = await prisma.student.findUnique({ where: { id } });
+  const current = await prisma.student.findUnique({
+    where: { id },
+    select: { id: true, status: true },
+  });
   if (!current) {
     throw new Error("Data siswa tidak ditemukan.");
   }
@@ -546,8 +578,21 @@ export async function toggleStudentStatus(id: string) {
 export async function validateStudentImportRows(
   rows: StudentImportRowInput[]
 ): Promise<StudentImportPreviewRow[]> {
+  const candidateNis = Array.from(
+    new Set(
+      rows
+        .map((r) => (r.nis ?? "").toString().trim())
+        .filter((nis) => nis.length > 0)
+    )
+  );
+
   const [existingStudents, allClasses] = await Promise.all([
-    prisma.student.findMany({ select: { nis: true } }),
+    candidateNis.length > 0
+      ? prisma.student.findMany({
+          where: { nis: { in: candidateNis } },
+          select: { nis: true },
+        })
+      : Promise.resolve([]),
     prisma.class.findMany({
       select: { id: true, name: true, academicYear: true, isActive: true },
       orderBy: [{ isActive: "desc" }, { academicYear: "desc" }],
@@ -636,18 +681,23 @@ export async function commitStudentImport(
     return { insertedCount: 0, skippedCount };
   }
 
-  const result = await prisma.student.createMany({
-    data: validRows.map((row) => ({
-      nis: row.nis,
-      fullName: row.fullName,
-      classId: row.matchedClassId,
-      status: row.status,
-    })),
-    skipDuplicates: true,
-  });
+  let insertedCount = 0;
+  for (let i = 0; i < validRows.length; i += STUDENT_IMPORT_CHUNK_SIZE) {
+    const batch = validRows.slice(i, i + STUDENT_IMPORT_CHUNK_SIZE);
+    const result = await prisma.student.createMany({
+      data: batch.map((row) => ({
+        nis: row.nis,
+        fullName: row.fullName,
+        classId: row.matchedClassId,
+        status: row.status,
+      })),
+      skipDuplicates: true,
+    });
+    insertedCount += result.count;
+  }
 
   return {
-    insertedCount: result.count,
-    skippedCount: rows.length - result.count,
+    insertedCount,
+    skippedCount: rows.length - insertedCount,
   };
 }

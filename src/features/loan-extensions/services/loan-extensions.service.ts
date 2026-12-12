@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/app-error";
+import { syncSanctionStatuses } from "@/lib/circulation/restrictions";
 import {
   addDaysToYmd,
   dateToYmd,
@@ -55,18 +56,10 @@ export async function getLoanExtensionsPageData(): Promise<LoanExtensionsPageDat
   const todayDate = ymdToUtcDate(todayYmd);
   const approachingLimitYmd = addDaysToYmd(todayYmd, 2);
 
-  // Sinkronkan sanksi kadaluarsa sesuai PRD 5.3
-  await prisma.sanction.updateMany({
-    where: {
-      status: "ACTIVE",
-      endDate: { lt: todayDate },
-    },
-    data: { status: "COMPLETED" },
-  });
+  await syncSanctionStatuses(prisma, todayDate);
 
-  const settings = await getCirculationSettings(prisma);
-
-  const [borrowedDetails, recentExtensions] = await Promise.all([
+  const [settings, borrowedDetails, recentExtensions] = await Promise.all([
+    getCirculationSettings(prisma),
     prisma.loanTransactionDetail.findMany({
       where: { status: "BORROWED" },
       select: {
@@ -88,10 +81,12 @@ export async function getLoanExtensionsPageData(): Promise<LoanExtensionsPageDat
                   where: { status: "ACTIVE", endDate: { gte: todayDate } },
                   select: { endDate: true },
                   orderBy: { endDate: "desc" },
+                  take: 1,
                 },
                 replacementObligations: {
                   where: { status: "PENDING" },
                   select: { id: true },
+                  take: 1,
                 },
               },
             },
@@ -276,25 +271,27 @@ export async function extendLoan(
   const todayYmd = getJakartaTodayYmd();
 
   return prisma.$transaction(async (tx) => {
-    const settings = await getCirculationSettings(tx);
+    const [settings, detail] = await Promise.all([
+      getCirculationSettings(tx),
+      tx.loanTransactionDetail.findUnique({
+        where: { id: loanTransactionDetailId },
+        select: {
+          id: true,
+          dueDate: true,
+          returnedAt: true,
+          status: true,
+          loanTransaction: { select: { studentId: true } },
+          _count: { select: { extensions: true } },
+        },
+      }),
+    ]);
+
     if (settings.MAX_LOAN_EXTENSIONS <= 0) {
       throw new AppError(
         400,
         "Perpanjangan peminjaman saat ini dinonaktifkan oleh Administrator.",
       );
     }
-
-    const detail = await tx.loanTransactionDetail.findUnique({
-      where: { id: loanTransactionDetailId },
-      select: {
-        id: true,
-        dueDate: true,
-        returnedAt: true,
-        status: true,
-        loanTransaction: { select: { studentId: true } },
-        _count: { select: { extensions: true } },
-      },
-    });
 
     if (!detail) {
       throw new AppError(404, "Detail peminjaman buku tidak ditemukan.");
@@ -313,7 +310,6 @@ export async function extendLoan(
       );
     }
 
-    // Periksa kelayakan siswa sesuai aturan perpustakaan (PRD 7.1)
     const eligibility = await syncAndAssessStudentEligibility(
       tx,
       detail.loanTransaction.studentId,
@@ -344,6 +340,22 @@ export async function extendLoan(
     const newDueYmd = addDaysToYmd(previousDueYmd, extensionDays);
     const newDueDate = ymdToUtcDate(newDueYmd);
 
+    // Klaim atomik: pastikan belum diperpanjang/dikembalikan secara paralel oleh petugas lain
+    const updatedDetail = await tx.loanTransactionDetail.updateMany({
+      where: {
+        id: detail.id,
+        status: "BORROWED",
+        dueDate: previousDueDate,
+      },
+      data: { dueDate: newDueDate },
+    });
+    if (updatedDetail.count !== 1) {
+      throw new AppError(
+        409,
+        "Status atau jatuh tempo peminjaman baru saja berubah. Muat ulang halaman lalu coba lagi.",
+      );
+    }
+
     const ext = await tx.loanExtension.create({
       data: {
         loanTransactionDetailId: detail.id,
@@ -355,29 +367,28 @@ export async function extendLoan(
       select: { id: true },
     });
 
-    await tx.loanTransactionDetail.update({
-      where: { id: detail.id },
-      data: { dueDate: newDueDate },
-    });
-
     return { extensionId: ext.id, newDueDateYmd: newDueYmd };
   });
 }
 
 export async function updateLoanExtensionReason(input: UpdateLoanExtensionInput): Promise<void> {
-  const existing = await prisma.loanExtension.findUnique({
-    where: { id: input.id },
-    select: { id: true },
-  });
-
-  if (!existing) {
-    throw new AppError(404, "Data histori perpanjangan tidak ditemukan.");
+  try {
+    await prisma.loanExtension.update({
+      where: { id: input.id },
+      data: { reason: input.reason || null },
+      select: { id: true },
+    });
+  } catch (error: unknown) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2025"
+    ) {
+      throw new AppError(404, "Data histori perpanjangan tidak ditemukan.");
+    }
+    throw error;
   }
-
-  await prisma.loanExtension.update({
-    where: { id: input.id },
-    data: { reason: input.reason || null },
-  });
 }
 
 export async function cancelLoanExtension(id: string): Promise<void> {

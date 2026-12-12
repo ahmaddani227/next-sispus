@@ -60,16 +60,7 @@ export async function getActiveLoans(): Promise<ActiveLoansResult> {
   return { items, today: toYmd(today) };
 }
 
-/**
- * Memproses pengembalian satu eksemplar buku (PRD bagian 5 & 6).
- *
- * Semua perubahan dijalankan dalam satu transaksi database:
- *  1. Detail peminjaman diklaim secara atomik (BORROWED -> RETURNED/DAMAGED/LOST).
- *  2. Status eksemplar diperbarui (AVAILABLE/DAMAGED/LOST).
- *  3. Jika terlambat -> buat sanksi skorsing (mulai hari ini, durasi = late_days).
- *  4. Jika rusak/hilang -> buat replacement_obligation berstatus PENDING.
- *  5. Jika seluruh eksemplar dalam transaksi sudah kembali -> transaksi COMPLETED.
- */
+/** Memproses pengembalian satu eksemplar buku secara atomik. */
 export async function processReturn(input: ProcessReturnInput): Promise<ReturnResultSummary> {
   const { detailId, condition, problemType, notes } = input;
   const followUp = problemType === "LOST" ? "REPLACE_BOOK" : input.followUp;
@@ -120,60 +111,68 @@ export async function processReturn(input: ProcessReturnInput): Promise<ReturnRe
       throw new AppError(409, "Buku ini sudah diproses pengembaliannya.");
     }
 
-    // 2. Status eksemplar.
-    await tx.bookCopy.update({
-      where: { id: detail.bookCopyId },
-      data: { status: copyStatus },
-    });
-
     const studentId = detail.loanTransaction.studentId;
     const bookLabel = `"${detail.bookCopy.book.title}" (${detail.bookCopy.copyCode})`;
-
-    // 3. Sanksi keterlambatan: berlaku langsung di hari pengembalian.
     let sanctionEndDate: string | null = null;
+    let obligationCreated = false;
+
+    // 2–4 & cek sisa pinjaman dijalankan paralel agar durasi lock transaksi minimal
+    const followUpOps: Promise<unknown>[] = [
+      tx.bookCopy.update({
+        where: { id: detail.bookCopyId },
+        data: { status: copyStatus },
+      }),
+    ];
+
     if (lateDays > 0) {
       const endDate = addDays(returnDate, lateDays - 1);
-      await tx.sanction.create({
-        data: {
-          studentId,
-          loanTransactionDetailId: detail.id,
-          type: "LATE_RETURN",
-          reason: `Terlambat ${lateDays} hari mengembalikan buku ${bookLabel}.`,
-          lateDays,
-          startDate: returnDate,
-          endDate,
-          status: "ACTIVE",
-        },
-      });
       sanctionEndDate = toYmd(endDate);
+      followUpOps.push(
+        tx.sanction.create({
+          data: {
+            studentId,
+            loanTransactionDetailId: detail.id,
+            type: "LATE_RETURN",
+            reason: `Terlambat ${lateDays} hari mengembalikan buku ${bookLabel}.`,
+            lateDays,
+            startDate: returnDate,
+            endDate,
+            status: "ACTIVE",
+          },
+        }),
+      );
     }
 
-    // 4. Kewajiban buku rusak/hilang (independen dari sanksi).
-    let obligationCreated = false;
     if (condition === "PROBLEM" && followUp) {
       const base =
         problemType === "LOST"
           ? `Buku ${bookLabel} dilaporkan hilang.`
           : `Buku ${bookLabel} dikembalikan dalam kondisi rusak.`;
-      await tx.replacementObligation.create({
-        data: {
-          studentId,
-          loanTransactionDetailId: detail.id,
-          type: followUp,
-          description: notes ? `${base} Catatan: ${notes}` : base,
-          status: "PENDING",
-        },
-      });
       obligationCreated = true;
+      followUpOps.push(
+        tx.replacementObligation.create({
+          data: {
+            studentId,
+            loanTransactionDetailId: detail.id,
+            type: followUp,
+            description: notes ? `${base} Catatan: ${notes}` : base,
+            status: "PENDING",
+          },
+        }),
+      );
     }
 
+    const [stillBorrowed] = await Promise.all([
+      tx.loanTransactionDetail.count({
+        where: {
+          loanTransactionId: detail.loanTransactionId,
+          status: "BORROWED",
+        },
+      }),
+      ...followUpOps,
+    ]);
+
     // 5. Tutup transaksi jika tidak ada eksemplar yang masih dipinjam.
-    const stillBorrowed = await tx.loanTransactionDetail.count({
-      where: {
-        loanTransactionId: detail.loanTransactionId,
-        status: "BORROWED",
-      },
-    });
     if (stillBorrowed === 0) {
       await tx.loanTransaction.update({
         where: { id: detail.loanTransactionId },

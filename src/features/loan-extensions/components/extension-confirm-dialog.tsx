@@ -12,7 +12,6 @@ import {
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import {
   addDaysToYmd,
@@ -34,8 +33,7 @@ interface ExtensionConfirmDialogProps {
   onConfirm: (
     candidate: ExtensionCandidateItem,
     days: number,
-    reason?: string,
-    printSlip?: boolean
+    reason?: string
   ) => void;
 }
 
@@ -47,7 +45,6 @@ export function ExtensionConfirmDialog({
   isExtending,
   onConfirm,
 }: ExtensionConfirmDialogProps) {
-  const [printSlip, setPrintSlip] = useState(true);
   const [reason, setReason] = useState("");
 
   if (!candidate) return null;
@@ -91,7 +88,7 @@ export function ExtensionConfirmDialog({
           <Button
             type="button"
             disabled={isExtending || !candidate.canExtend}
-            onClick={() => onConfirm(candidate, days, reason, printSlip)}
+            onClick={() => onConfirm(candidate, days, reason)}
             className="bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-xs h-9 px-4 gap-1.5 shadow-xs cursor-pointer disabled:opacity-50"
           >
             {isExtending ? (
@@ -202,20 +199,6 @@ export function ExtensionConfirmDialog({
             placeholder="Contoh: Belum selesai membaca buku referensi..."
             className="text-xs min-h-14"
           />
-        </div>
-
-        <div className="flex items-center space-x-2 pt-1">
-          <Checkbox
-            id="slipConfirm"
-            checked={printSlip}
-            onCheckedChange={(checked) => setPrintSlip(!!checked)}
-          />
-          <label
-            htmlFor="slipConfirm"
-            className="text-xs font-medium text-foreground cursor-pointer select-none"
-          >
-            Cetak slip perpanjangan baru setelah disimpan
-          </label>
         </div>
       </div>
     </ModalDialog>

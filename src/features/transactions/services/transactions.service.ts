@@ -61,11 +61,22 @@ export async function getTransactionHistoryData(): Promise<TransactionHistoryPag
 
   const details = await prisma.loanTransactionDetail.findMany({
     orderBy: [{ createdAt: "desc" }],
-    include: {
+    select: {
+      id: true,
+      loanTransactionId: true,
+      dueDate: true,
+      returnedAt: true,
+      returnCondition: true,
+      problemType: true,
+      lateDays: true,
+      status: true,
       loanTransaction: {
-        include: {
+        select: {
+          loanDate: true,
           student: {
-            include: {
+            select: {
+              fullName: true,
+              nis: true,
               class: { select: { name: true } },
             },
           },
@@ -73,9 +84,12 @@ export async function getTransactionHistoryData(): Promise<TransactionHistoryPag
         },
       },
       bookCopy: {
-        include: {
+        select: {
+          copyCode: true,
           book: {
-            include: {
+            select: {
+              title: true,
+              author: true,
               shelf: { select: { code: true, name: true } },
             },
           },
@@ -193,11 +207,23 @@ export async function getTransactionHistoryDetail(
 
   const d = await prisma.loanTransactionDetail.findUnique({
     where: { id: detailId },
-    include: {
+    select: {
+      id: true,
+      loanTransactionId: true,
+      dueDate: true,
+      returnedAt: true,
+      returnCondition: true,
+      problemType: true,
+      lateDays: true,
+      status: true,
+      createdAt: true,
       loanTransaction: {
-        include: {
+        select: {
+          loanDate: true,
           student: {
-            include: {
+            select: {
+              fullName: true,
+              nis: true,
               class: { select: { name: true, academicYear: true } },
             },
           },
@@ -205,9 +231,15 @@ export async function getTransactionHistoryDetail(
         },
       },
       bookCopy: {
-        include: {
+        select: {
+          copyCode: true,
+          status: true,
           book: {
-            include: {
+            select: {
+              title: true,
+              author: true,
+              edition: true,
+              publicationYear: true,
               shelf: { select: { code: true, name: true } },
             },
           },
@@ -215,16 +247,36 @@ export async function getTransactionHistoryDetail(
       },
       extensions: {
         orderBy: { createdAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          previousDueDate: true,
+          newDueDate: true,
+          reason: true,
+          createdAt: true,
           extender: { select: { fullName: true } },
         },
       },
       sanctions: {
         orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          lateDays: true,
+          startDate: true,
+          endDate: true,
+          reason: true,
+        },
       },
       replacementObligations: {
         orderBy: { createdAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          description: true,
+          verificationNotes: true,
+          resolvedAt: true,
           verifier: { select: { fullName: true } },
         },
       },

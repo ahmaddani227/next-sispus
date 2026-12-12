@@ -45,6 +45,13 @@ export async function requireStaffSession(): Promise<TokenPayload> {
   };
 }
 
+const CIRCULATION_SETTING_KEYS: Array<keyof CirculationSettings> = [
+  "MAX_ACTIVE_LOANS",
+  "DEFAULT_LOAN_DAYS",
+  "MAX_LOAN_EXTENSIONS",
+  "DEFAULT_EXTENSION_DAYS",
+];
+
 /**
  * Mengambil konfigurasi sirkulasi dari tabel system_settings secara dinamis.
  */
@@ -52,6 +59,9 @@ export async function getCirculationSettings(
   db: DbClient = prisma
 ): Promise<CirculationSettings> {
   const records = await db.systemSetting.findMany({
+    where: {
+      settingKey: { in: CIRCULATION_SETTING_KEYS },
+    },
     select: {
       settingKey: true,
       value: true,
@@ -108,10 +118,7 @@ export interface StudentEligibilitySummary {
   blockReasons: string[];
 }
 
-/**
- * Sesuai PRD 5.3: memperbarui status sanksi kadaluarsa menjadi COMPLETED,
- * lalu mengevaluasi kelayakan peminjaman/perpanjangan siswa.
- */
+/** Sinkronkan sanksi kadaluarsa lalu periksa kelayakan pinjam siswa. */
 export async function syncAndAssessStudentEligibility(
   db: DbClient,
   studentId: string,

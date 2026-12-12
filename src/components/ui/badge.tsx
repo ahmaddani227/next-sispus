@@ -18,7 +18,7 @@ const badgeVariants = cva(
         outline: "text-foreground border-border",
         ghost: "hover:bg-muted hover:text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        // Project semantic variants per PRD & Design Spec
+        // Varian semantik status
         success:
           "border-emerald-200/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/70 dark:border-emerald-800/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60",
         warning:

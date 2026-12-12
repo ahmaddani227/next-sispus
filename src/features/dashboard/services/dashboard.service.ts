@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { syncSanctionStatuses } from "@/lib/circulation/restrictions";
 import {
   dateToYmd,
   diffYmdDays,
@@ -27,18 +28,10 @@ export async function getDashboardData(): Promise<DashboardData> {
   const todayYmd = getJakartaTodayYmd();
   const todayDate = ymdToUtcDate(todayYmd);
 
-  // Sinkronkan status sanksi yang sudah berakhir (PRD 5.3)
-  await prisma.sanction.updateMany({
-    where: {
-      status: "ACTIVE",
-      endDate: { lt: todayDate },
-    },
-    data: { status: "COMPLETED" },
-  });
+  await syncSanctionStatuses(prisma, todayDate);
 
   const [
-    totalTitles,
-    activeTitles,
+    bookGroups,
     copyGroups,
     activeLoanTransactions,
     borrowedDetailsCount,
@@ -47,8 +40,10 @@ export async function getDashboardData(): Promise<DashboardData> {
     obligationGroups,
     recentDetails,
   ] = await Promise.all([
-    prisma.book.count(),
-    prisma.book.count({ where: { isActive: true } }),
+    prisma.book.groupBy({
+      by: ["isActive"],
+      _count: { _all: true },
+    }),
     prisma.bookCopy.groupBy({
       by: ["status"],
       _count: { _all: true },
@@ -104,6 +99,10 @@ export async function getDashboardData(): Promise<DashboardData> {
     }),
   ]);
 
+  const activeTitles = bookGroups.find((g) => g.isActive)?._count._all ?? 0;
+  const inactiveTitles = bookGroups.find((g) => !g.isActive)?._count._all ?? 0;
+  const totalTitles = activeTitles + inactiveTitles;
+
   const countByCopyStatus = (status: string) =>
     copyGroups.find((g) => g.status === status)?._count._all ?? 0;
 
@@ -113,7 +112,6 @@ export async function getDashboardData(): Promise<DashboardData> {
   const lostCopies = countByCopyStatus("LOST");
   const totalCopies = availableCopies + borrowedCopies + damagedCopies + lostCopies;
 
-  const inactiveTitles = Math.max(0, totalTitles - activeTitles);
   const onTimeBorrowedCount = Math.max(0, borrowedDetailsCount - overdueBorrowedCount);
   const suspendedStudentsCount = activeSanctionStudents.length;
 

@@ -9,12 +9,19 @@ export interface CatalogStats {
 
 export async function getCatalogStats(): Promise<CatalogStats> {
   // Katalog publik hanya menghitung judul yang aktif; eksemplar rusak/hilang tidak ikut koleksi beredar.
-  const active = { book: { isActive: true } };
-  const [titles, available, borrowed] = await Promise.all([
+  const [titles, copyGroups] = await Promise.all([
     prisma.book.count({ where: { isActive: true } }),
-    prisma.bookCopy.count({ where: { ...active, status: "AVAILABLE" } }),
-    prisma.bookCopy.count({ where: { ...active, status: "BORROWED" } }),
+    prisma.bookCopy.groupBy({
+      by: ["status"],
+      where: {
+        book: { isActive: true },
+        status: { in: ["AVAILABLE", "BORROWED"] },
+      },
+      _count: { _all: true },
+    }),
   ]);
+  const available = copyGroups.find((g) => g.status === "AVAILABLE")?._count._all ?? 0;
+  const borrowed = copyGroups.find((g) => g.status === "BORROWED")?._count._all ?? 0;
   return { titles, copies: available + borrowed, available, borrowed };
 }
 

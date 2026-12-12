@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/app-error";
+import { syncSanctionStatuses } from "@/lib/circulation/restrictions";
 import {
   addDaysToYmd,
   dateToYmd,
@@ -106,15 +107,10 @@ export async function getLoansPageData(): Promise<LoansPageData> {
   const todayDate = ymdToUtcDate(todayYmd);
   const weekAheadYmd = addDaysToYmd(todayYmd, 7);
 
-  // Sinkronkan sanksi kadaluarsa secara batch sesuai PRD 5.3
-  await prisma.sanction.updateMany({
-    where: { status: "ACTIVE", endDate: { lt: todayDate } },
-    data: { status: "COMPLETED" },
-  });
+  await syncSanctionStatuses(prisma, todayDate);
 
-  const settings = await getCirculationSettings(prisma);
-
-  const [details, rawStudents, rawAvailableCopies, rawClasses] = await Promise.all([
+  const [settings, details, rawStudents, rawAvailableCopies, rawClasses] = await Promise.all([
+    getCirculationSettings(prisma),
     prisma.loanTransactionDetail.findMany({
       select: {
         id: true,
@@ -135,16 +131,6 @@ export async function getLoansPageData(): Promise<LoansPageData> {
                 fullName: true,
                 status: true,
                 class: { select: { id: true, name: true, academicYear: true } },
-                sanctions: {
-                  where: { status: "ACTIVE", endDate: { gte: todayDate } },
-                  select: { endDate: true },
-                  orderBy: { endDate: "desc" },
-                },
-                replacementObligations: {
-                  where: { status: "PENDING" },
-                  select: { id: true },
-                },
-                _count: { select: { loanTransactions: true } },
               },
             },
             processor: { select: { fullName: true } },
@@ -258,6 +244,21 @@ export async function getLoansPageData(): Promise<LoansPageData> {
     }
   }
 
+  // Petakan ringkasan sanksi & kewajiban dari rawStudents agar tidak mengulang subquery di setiap baris detail
+  const studentRestrictionMap = new Map<
+    string,
+    { activeSanctionsCount: number; latestSanctionEndDate: string | null; pendingObligationsCount: number }
+  >();
+  for (const s of rawStudents) {
+    const activeSanctionsCount = s.sanctions.length;
+    studentRestrictionMap.set(s.id, {
+      activeSanctionsCount,
+      latestSanctionEndDate:
+        activeSanctionsCount > 0 ? dateToYmd(s.sanctions[0].endDate) : null,
+      pendingObligationsCount: s.replacementObligations.length,
+    });
+  }
+
   const loans: LoanItem[] = details.map((d) => {
     const student = d.loanTransaction.student;
     const book = d.bookCopy.book;
@@ -265,9 +266,10 @@ export async function getLoansPageData(): Promise<LoansPageData> {
     const dueYmd = dateToYmd(d.dueDate);
     const dueMeta = computeDueMeta(d.status, dueYmd, todayYmd, d.lateDays);
 
-    const activeSanctionsCount = student.sanctions.length;
-    const latestSanctionEndDate =
-      activeSanctionsCount > 0 ? dateToYmd(student.sanctions[0].endDate) : null;
+    const restriction = studentRestrictionMap.get(student.id);
+    const activeSanctionsCount = restriction?.activeSanctionsCount ?? 0;
+    const latestSanctionEndDate = restriction?.latestSanctionEndDate ?? null;
+    const pendingObligationsCount = restriction?.pendingObligationsCount ?? 0;
 
     return {
       id: d.id,
@@ -284,7 +286,7 @@ export async function getLoansPageData(): Promise<LoansPageData> {
       studentActiveLoansCount: activeLoansMap.get(student.id) ?? 0,
       studentActiveSanctionsCount: activeSanctionsCount,
       studentLatestSanctionEndDate: latestSanctionEndDate,
-      studentPendingObligationsCount: student.replacementObligations.length,
+      studentPendingObligationsCount: pendingObligationsCount,
       bookId: book.id,
       bookCopyId: d.bookCopy.id,
       bookTitle: book.title,
@@ -392,7 +394,7 @@ export async function createLoan(
   input: CreateLoanInput,
   officerUserId: string,
 ): Promise<{ transactionId: string; copyCount: number }> {
-  const { studentId, durationDays } = input;
+  const { studentId } = input;
   const uniqueCopyIds = Array.from(new Set(input.bookCopyIds));
   if (uniqueCopyIds.length !== input.bookCopyIds.length) {
     throw new AppError(400, "Tidak boleh memilih eksemplar buku yang sama dua kali.");
@@ -400,11 +402,11 @@ export async function createLoan(
 
   const todayYmd = getJakartaTodayYmd();
   const loanDate = ymdToUtcDate(todayYmd);
-  const dueYmd = addDaysToYmd(todayYmd, durationDays);
-  const dueDate = ymdToUtcDate(dueYmd);
 
   const transaction = await prisma.$transaction(async (tx) => {
     const settings = await getCirculationSettings(tx);
+    // Durasi peminjaman selalu mengikuti DEFAULT_LOAN_DAYS terbaru dari system_settings
+    const dueDate = ymdToUtcDate(addDaysToYmd(todayYmd, settings.DEFAULT_LOAN_DAYS));
     const eligibility = await syncAndAssessStudentEligibility(
       tx,
       studentId,
@@ -427,28 +429,29 @@ export async function createLoan(
       );
     }
 
-    for (const copyId of uniqueCopyIds) {
-      const activeExisting = await tx.loanTransactionDetail.findFirst({
-        where: { bookCopyId: copyId, status: "BORROWED" },
-        select: { id: true },
-      });
-      if (activeExisting) {
-        throw new AppError(
-          409,
-          "Salah satu eksemplar buku sedang dalam peminjaman aktif oleh siswa lain.",
-        );
-      }
+    // Urutkan ID secara konsisten untuk mencegah deadlock dan proses dalam batch (hindari N+1)
+    const sortedCopyIds = [...uniqueCopyIds].sort();
 
-      const updatedCopy = await tx.bookCopy.updateMany({
-        where: { id: copyId, status: "AVAILABLE" },
-        data: { status: "BORROWED" },
-      });
-      if (updatedCopy.count !== 1) {
-        throw new AppError(
-          409,
-          "Eksemplar buku tidak ditemukan atau statusnya tidak AVAILABLE.",
-        );
-      }
+    const activeExisting = await tx.loanTransactionDetail.findFirst({
+      where: { bookCopyId: { in: sortedCopyIds }, status: "BORROWED" },
+      select: { id: true },
+    });
+    if (activeExisting) {
+      throw new AppError(
+        409,
+        "Salah satu eksemplar buku sedang dalam peminjaman aktif oleh siswa lain.",
+      );
+    }
+
+    const updatedCopies = await tx.bookCopy.updateMany({
+      where: { id: { in: sortedCopyIds }, status: "AVAILABLE" },
+      data: { status: "BORROWED" },
+    });
+    if (updatedCopies.count !== sortedCopyIds.length) {
+      throw new AppError(
+        409,
+        "Eksemplar buku tidak ditemukan atau statusnya tidak AVAILABLE.",
+      );
     }
 
     return tx.loanTransaction.create({
@@ -566,33 +569,34 @@ export async function deleteLoanDetail(detailId: string): Promise<void> {
       );
     }
 
-    await tx.bookCopy.update({
-      where: { id: detail.bookCopyId },
-      data: { status: "AVAILABLE" },
-    });
+    await Promise.all([
+      tx.bookCopy.update({
+        where: { id: detail.bookCopyId },
+        data: { status: "AVAILABLE" },
+      }),
+      tx.loanTransactionDetail.delete({
+        where: { id: detail.id },
+      }),
+    ]);
 
-    await tx.loanTransactionDetail.delete({
-      where: { id: detail.id },
-    });
-
-    const siblingCount = await tx.loanTransactionDetail.count({
-      where: { loanTransactionId: detail.loanTransactionId },
-    });
+    const [siblingCount, remainingBorrowed] = await Promise.all([
+      tx.loanTransactionDetail.count({
+        where: { loanTransactionId: detail.loanTransactionId },
+      }),
+      tx.loanTransactionDetail.count({
+        where: { loanTransactionId: detail.loanTransactionId, status: "BORROWED" },
+      }),
+    ]);
 
     if (siblingCount === 0) {
       await tx.loanTransaction.delete({
         where: { id: detail.loanTransactionId },
       });
-    } else {
-      const remainingBorrowed = await tx.loanTransactionDetail.count({
-        where: { loanTransactionId: detail.loanTransactionId, status: "BORROWED" },
+    } else if (remainingBorrowed === 0) {
+      await tx.loanTransaction.update({
+        where: { id: detail.loanTransactionId },
+        data: { status: "COMPLETED" },
       });
-      if (remainingBorrowed === 0) {
-        await tx.loanTransaction.update({
-          where: { id: detail.loanTransactionId },
-          data: { status: "COMPLETED" },
-        });
-      }
     }
   });
 }

@@ -146,7 +146,7 @@ export function LoanExtensionsManagement({
         settings={settings}
         isExtending={isExtending}
         onExtendNow={(candidate, days) =>
-          applyExtension(candidate, days, undefined, true)
+          applyExtension(candidate, days)
         }
         onOpenNextForm={(id) => openModal("form", id)}
       />
@@ -157,8 +157,8 @@ export function LoanExtensionsManagement({
         candidate={modalCandidate}
         settings={settings}
         isExtending={isExtending}
-        onConfirm={(candidate, days, reason, slip) =>
-          applyExtension(candidate, days, reason, slip)
+        onConfirm={(candidate, days, reason) =>
+          applyExtension(candidate, days, reason)
         }
       />
 
@@ -168,8 +168,8 @@ export function LoanExtensionsManagement({
         candidate={modalCandidate}
         settings={settings}
         isExtending={isExtending}
-        onSave={(candidate, days, reason, slip) =>
-          applyExtension(candidate, days, reason, slip)
+        onSave={(candidate, days, reason) =>
+          applyExtension(candidate, days, reason)
         }
       />
 

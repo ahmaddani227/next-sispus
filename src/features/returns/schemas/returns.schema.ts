@@ -1,12 +1,6 @@
 import { z } from "zod";
 
-/**
- * Validasi input pengembalian sesuai PRD bagian 6:
- * - condition GOOD    -> problemType & followUp tidak boleh diisi
- * - condition PROBLEM -> problemType wajib (DAMAGED | LOST)
- * - DAMAGED           -> followUp wajib (REPAIR | REPLACE_BOOK)
- * - LOST              -> followUp otomatis REPLACE_BOOK
- */
+/** Validasi input pengembalian buku dan tindak lanjutnya. */
 export const processReturnSchema = z
   .object({
     detailId: z.uuid({ message: "ID peminjaman tidak valid." }),

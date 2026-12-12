@@ -5,7 +5,6 @@ import { CalendarClock, Check, Loader2 } from "lucide-react";
 import { ModalDialog } from "@/components/shared/modal-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import {
@@ -28,8 +27,7 @@ interface ExtensionFormDialogProps {
   onSave: (
     candidate: ExtensionCandidateItem,
     days: number,
-    reason?: string,
-    printSlip?: boolean
+    reason?: string
   ) => void;
 }
 
@@ -40,8 +38,7 @@ interface ExtensionInnerFormProps {
   onSave: (
     candidate: ExtensionCandidateItem,
     days: number,
-    reason?: string,
-    printSlip?: boolean
+    reason?: string
   ) => void;
   onCancel: () => void;
 }
@@ -55,7 +52,6 @@ function ExtensionInnerForm({
 }: ExtensionInnerFormProps) {
   const [days, setDays] = useState<number>(settings.DEFAULT_EXTENSION_DAYS);
   const [catatan, setCatatan] = useState<string>("");
-  const [slip, setSlip] = useState<boolean>(true);
 
   const safeDays = Math.min(30, Math.max(1, Number(days) || 1));
   const newDueYmd = addDaysToYmd(candidate.tempoYmd, safeDays);
@@ -64,7 +60,7 @@ function ExtensionInnerForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(candidate, safeDays, catatan, slip);
+    onSave(candidate, safeDays, catatan);
   };
 
   return (
@@ -221,20 +217,6 @@ function ExtensionInnerForm({
           placeholder="Contoh: Siswa membutuhkan waktu tambahan untuk menyelesaikan tugas..."
           className="text-xs min-h-16"
         />
-      </div>
-
-      <div className="flex items-center space-x-2 pt-1">
-        <Checkbox
-          id="slipForm"
-          checked={slip}
-          onCheckedChange={(checked) => setSlip(!!checked)}
-        />
-        <label
-          htmlFor="slipForm"
-          className="text-xs font-medium text-foreground cursor-pointer select-none"
-        >
-          Tampilkan ringkasan cetak bukti perpanjangan setelah disimpan
-        </label>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-border">

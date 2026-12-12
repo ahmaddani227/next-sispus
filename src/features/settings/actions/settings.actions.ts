@@ -35,6 +35,14 @@ export async function getSystemSettingsAction(): Promise<ActionResponse<SystemSe
   }
 }
 
+function revalidateSettingsPaths() {
+  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/loans");
+  revalidatePath("/dashboard/loan-extensions");
+  revalidatePath("/dashboard/students");
+}
+
 export async function updateSystemSettingsAction(
   input: SystemSettingsInput,
 ): Promise<ActionResponse<SystemSettingsValues>> {
@@ -50,8 +58,7 @@ export async function updateSystemSettingsAction(
     }
 
     const data = await updateSystemSettings(parsed.data);
-    revalidatePath("/dashboard/settings");
-    revalidatePath("/dashboard");
+    revalidateSettingsPaths();
 
     return {
       success: true,
@@ -74,8 +81,7 @@ export async function resetSystemSettingsAction(): Promise<ActionResponse<System
     await requireRole(["ADMIN"]);
     const data = await resetSystemSettings();
 
-    revalidatePath("/dashboard/settings");
-    revalidatePath("/dashboard");
+    revalidateSettingsPaths();
 
     return {
       success: true,

@@ -170,6 +170,8 @@ model Student {
   replacementObligations ReplacementObligation[]
 
   @@index([classId], map: "idx_students_class_id")
+  @@index([status], map: "idx_students_status")
+  @@index([createdAt(sort: Desc)], map: "idx_students_created_at")
   @@map("students")
 }
 
@@ -196,7 +198,7 @@ model Book {
   edition         String?  @db.VarChar(100)
   publicationYear Int?     @map("publication_year")
   shelfId         String?  @map("shelf_id") @db.Uuid
-  // Penonaktifan judul dari katalog & sirkulasi (PRD 11.2). Data tidak dihapus agar histori terjaga.
+  // Nonaktifkan judul tanpa menghapus data agar histori tetap terjaga.
   isActive        Boolean  @default(true) @map("is_active")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -206,6 +208,7 @@ model Book {
   copies BookCopy[]
 
   @@index([shelfId], map: "idx_books_shelf_id")
+  @@index([isActive], map: "idx_books_is_active")
   @@index([title], map: "idx_books_title")
   @@index([author], map: "idx_books_author")
   @@map("books")
@@ -273,6 +276,10 @@ model LoanTransactionDetail {
   @@index([loanTransactionId], map: "idx_loan_transaction_details_transaction_id")
   @@index([bookCopyId], map: "idx_loan_transaction_details_book_copy_id")
   @@index([status], map: "idx_loan_transaction_details_status")
+  @@index([status, dueDate], map: "idx_loan_transaction_details_status_due_date")
+  @@index([loanTransactionId, status], map: "idx_loan_transaction_details_tx_status")
+  @@index([bookCopyId, status], map: "idx_loan_transaction_details_copy_status")
+  @@index([createdAt(sort: Desc)], map: "idx_loan_transaction_details_created_at")
   @@map("loan_transaction_details")
 }
 
@@ -291,6 +298,8 @@ model LoanExtension {
 
   @@index([extendedBy], map: "idx_loan_extensions_extended_by")
   @@index([loanTransactionDetailId], map: "idx_loan_extensions_detail_id")
+  @@index([loanTransactionDetailId, createdAt(sort: Desc)], map: "idx_loan_extensions_detail_created_at")
+  @@index([createdAt(sort: Desc)], map: "idx_loan_extensions_created_at")
   @@map("loan_extensions")
 }
 
@@ -314,6 +323,8 @@ model Sanction {
   loanTransactionDetail LoanTransactionDetail @relation(fields: [loanTransactionDetailId], references: [id], onDelete: Restrict)
 
   @@index([studentId], map: "idx_sanctions_student_id")
+  @@index([loanTransactionDetailId], map: "idx_sanctions_detail_id")
+  @@index([status, endDate], map: "idx_sanctions_status_end_date")
   @@index([studentId, status, startDate, endDate], map: "idx_sanctions_status_dates")
   @@map("sanctions")
 }
@@ -337,8 +348,10 @@ model ReplacementObligation {
   verifier              User?                 @relation("VerifiedBy", fields: [verifiedBy], references: [id], onDelete: SetNull)
 
   @@index([studentId], map: "idx_replacement_obligations_student_id")
+  @@index([loanTransactionDetailId], map: "idx_replacement_obligations_detail_id")
   @@index([verifiedBy], map: "idx_replacement_obligations_verified_by")
   @@index([status], map: "idx_replacement_obligations_status")
+  @@index([studentId, status], map: "idx_replacement_obligations_student_status")
   @@map("replacement_obligations")
 }
 

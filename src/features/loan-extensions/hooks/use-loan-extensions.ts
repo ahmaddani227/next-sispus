@@ -212,8 +212,7 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
     (
       candidate: ExtensionCandidateItem,
       days: number,
-      reason?: string,
-      printSlip = true
+      reason?: string
     ) => {
       startExtendTransition(async () => {
         const res = await extendLoanAction({
@@ -230,12 +229,6 @@ export function useLoanExtensions(initialData?: LoanExtensionsPageData | null) {
         toast.success(res.message);
         closeModal();
         await refreshData();
-
-        if (printSlip) {
-          toast.info("Slip bukti perpanjangan siap dicetak.", {
-            description: `${candidate.nama} — ${candidate.kode}`,
-          });
-        }
       });
     },
     [closeModal, refreshData]

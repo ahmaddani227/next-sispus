@@ -117,7 +117,7 @@ test.describe('Modul 3: Pengujian Fitur Sistem Manajemen & Konfigurasi (TC-SET)'
     await expect(dialogTitle).toBeHidden();
   });
 
-  test('TC-SET-09: Pemulihan aturan sistem ke acuan standar PRD', async ({ page }) => {
+  test('TC-SET-09: Pemulihan aturan sistem ke nilai default', async ({ page }) => {
     const resetTrigger = page.getByRole('button', { name: 'Kembalikan ke Default' });
     await resetTrigger.click();
 

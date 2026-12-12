@@ -69,6 +69,7 @@ export async function createClass(input: CreateClassInput) {
       name: { equals: input.name, mode: "insensitive" },
       academicYear: input.academicYear,
     },
+    select: { id: true },
   });
 
   if (existing) {
@@ -94,7 +95,10 @@ export async function createClass(input: CreateClassInput) {
 export async function updateClass(input: UpdateClassInput) {
   const { id, name, academicYear, isActive } = input;
 
-  const current = await prisma.class.findUnique({ where: { id } });
+  const current = await prisma.class.findUnique({
+    where: { id },
+    select: { id: true, name: true, academicYear: true },
+  });
   if (!current) {
     throw new Error("Data kelas tidak ditemukan.");
   }
@@ -108,6 +112,7 @@ export async function updateClass(input: UpdateClassInput) {
       name: { equals: nextName, mode: "insensitive" },
       academicYear: nextYear,
     },
+    select: { id: true },
   });
 
   if (duplicate) {
@@ -132,7 +137,10 @@ export async function updateClass(input: UpdateClassInput) {
 }
 
 export async function toggleClassStatus(id: string) {
-  const current = await prisma.class.findUnique({ where: { id } });
+  const current = await prisma.class.findUnique({
+    where: { id },
+    select: { id: true, isActive: true },
+  });
   if (!current) {
     throw new Error("Data kelas tidak ditemukan.");
   }
@@ -151,7 +159,7 @@ export async function toggleClassStatus(id: string) {
 export async function deleteClass(id: string) {
   const current = await prisma.class.findUnique({
     where: { id },
-    include: { _count: { select: { students: true } } },
+    select: { id: true, _count: { select: { students: true } } },
   });
 
   if (!current) {

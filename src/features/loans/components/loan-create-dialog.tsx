@@ -323,7 +323,7 @@ function LoanCreateForm({
           </div>
         </div>
 
-        {/* Eligibility Card sesuai PRD 4.3 */}
+        {/* Kartu kelayakan siswa */}
         {currentStudent ? (
           <div
             className={cn(
@@ -398,7 +398,7 @@ function LoanCreateForm({
               <div className="flex items-start gap-2 pt-2 border-t border-rose-200 dark:border-rose-800/80 text-xs text-rose-700 dark:text-rose-300 font-medium">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
-                  <b>Peminjaman ditolak sesuai aturan PRD:</b>{" "}
+                  <b>Peminjaman ditolak </b>{" "}
                   {currentStudent.blockReasons.join(" ")}
                 </div>
               </div>
@@ -630,7 +630,7 @@ export function LoanCreateDialog({
       onOpenChange={onOpenChange}
       size="xl"
       title="Transaksi Peminjaman Buku Baru"
-      description="Pencatatan sirkulasi peminjaman buku perpustakaan tervalidasi dengan aturan PRD."
+      description="Pencatatan sirkulasi peminjaman buku perpustakaan sesuai aturan sistem."
       icon={<Plus className="w-4 h-4 text-emerald-800 dark:text-emerald-300" />}
       iconBgClass="bg-emerald-100 dark:bg-emerald-950/80"
       headerBadge={

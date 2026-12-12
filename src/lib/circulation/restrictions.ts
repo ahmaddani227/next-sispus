@@ -1,15 +1,15 @@
+import type { Prisma } from "@prisma-client";
 import { prisma } from "@/lib/prisma";
 import { todayDateOnly } from "@/utils/date-only";
 
-/**
- * Menyinkronkan status sanksi (PRD 5.3).
- * Sanksi ACTIVE yang masa berlakunya sudah lewat (endDate < hari ini)
- * diubah menjadi COMPLETED. Dipanggil saat halaman manajemen sanksi dibuka.
- */
-export async function syncSanctionStatuses(): Promise<void> {
-  const today = todayDateOnly();
+type DbClient = typeof prisma | Prisma.TransactionClient;
 
-  await prisma.sanction.updateMany({
+/** Ubah status sanksi ACTIVE yang sudah melewati batas waktu menjadi COMPLETED. */
+export async function syncSanctionStatuses(
+  db: DbClient = prisma,
+  today: Date = todayDateOnly(),
+): Promise<void> {
+  await db.sanction.updateMany({
     where: {
       status: "ACTIVE",
       endDate: { lt: today },

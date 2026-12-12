@@ -6,7 +6,6 @@ import type { ResolveObligationInput } from "../schemas/cases.schema";
 import type { CasesData, ObligationItem, SanctionItem } from "../types/cases.types";
 
 export async function getCasesData(): Promise<CasesData> {
-  // PRD 5.3: status sanksi diperbarui saat halaman manajemen sanksi dibuka.
   await syncSanctionStatuses();
 
   const [sanctionRows, obligationRows] = await Promise.all([
@@ -100,13 +99,7 @@ export async function getCasesData(): Promise<CasesData> {
   return { sanctions, obligations, blockedStudentCount: blocked.size };
 }
 
-/**
- * Menyelesaikan (memverifikasi) kewajiban buku rusak/hilang (PRD 6.4).
- *
- * - REPAIR       : eksemplar yang sama kembali AVAILABLE.
- * - REPLACE_BOOK : eksemplar pengganti dicatat sebagai book_copies baru (AVAILABLE)
- *                  pada judul yang sama; eksemplar lama tetap DAMAGED/LOST sebagai histori.
- */
+/** Verifikasi penyelesaian kewajiban buku rusak atau hilang. */
 export async function resolveObligation(
   input: ResolveObligationInput,
   verifiedByUserId: string,
@@ -186,39 +179,43 @@ export async function resolveObligation(
 }
 
 export async function deleteObligation(id: string): Promise<void> {
-  const obligation = await prisma.replacementObligation.findUnique({
-    where: { id },
-    select: { id: true, status: true },
+  // Hapus atomik hanya jika bukan PENDING (mencegah race condition TOCTOU)
+  const deleted = await prisma.replacementObligation.deleteMany({
+    where: { id, status: { not: "PENDING" } },
   });
 
-  if (!obligation) {
+  if (deleted.count === 1) return;
+
+  const existing = await prisma.replacementObligation.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!existing) {
     throw new AppError(404, "Data kewajiban tidak ditemukan.");
   }
-  if (obligation.status === "PENDING") {
-    throw new AppError(
-      409,
-      "Kewajiban berstatus PENDING belum diverifikasi dan tidak dapat dihapus.",
-    );
-  }
-
-  await prisma.replacementObligation.delete({ where: { id } });
+  throw new AppError(
+    409,
+    "Kewajiban berstatus PENDING belum diverifikasi dan tidak dapat dihapus.",
+  );
 }
 
 export async function deleteSanction(id: string): Promise<void> {
-  const sanction = await prisma.sanction.findUnique({
-    where: { id },
-    select: { id: true, status: true },
+  // Hapus atomik hanya jika bukan ACTIVE (mencegah race condition TOCTOU)
+  const deleted = await prisma.sanction.deleteMany({
+    where: { id, status: { not: "ACTIVE" } },
   });
 
-  if (!sanction) {
+  if (deleted.count === 1) return;
+
+  const existing = await prisma.sanction.findUnique({
+    where: { id },
+    select: { status: true },
+  });
+  if (!existing) {
     throw new AppError(404, "Data skorsing tidak ditemukan.");
   }
-  if (sanction.status === "ACTIVE") {
-    throw new AppError(
-      409,
-      "Skorsing yang masih aktif tidak dapat dihapus sampai masa skorsing berakhir.",
-    );
-  }
-
-  await prisma.sanction.delete({ where: { id } });
+  throw new AppError(
+    409,
+    "Skorsing yang masih aktif tidak dapat dihapus sampai masa skorsing berakhir.",
+  );
 }
