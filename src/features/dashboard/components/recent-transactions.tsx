@@ -25,7 +25,7 @@ export function RecentTransactions({ transactions }: RecentTransactionsProps) {
         description="Pencatatan real-time peminjaman dan pengembalian siswa dari database"
         actions={
           <Link
-            href="/dashboard/loans"
+            href="/dashboard/transactions"
             className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 hover:underline inline-flex items-center gap-1"
           >
             Lihat Semua Riwayat &rarr;

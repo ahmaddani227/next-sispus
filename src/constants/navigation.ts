@@ -62,7 +62,7 @@ export const adminNavSections: NavSection[] = [
       },
       {
         label: "Riwayat Transaksi",
-        href: "#riwayat",
+        href: "/dashboard/transactions",
         icon: "history",
       },
     ],
