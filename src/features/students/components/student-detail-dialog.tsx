@@ -10,7 +10,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import type { StudentDetailItem } from "../types/student.types";
+import type { StudentDetailItem } from "../types/students.types";
 
 interface StudentDetailDialogProps {
   open: boolean;

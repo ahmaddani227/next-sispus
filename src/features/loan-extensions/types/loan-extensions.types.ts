@@ -1,4 +1,4 @@
-import type { CirculationSettings } from "@/lib/circulation-utils";
+import type { CirculationSettings } from "@/lib/circulation/circulation-utils";
 
 export interface ExtensionCandidateItem {
   id: string; // loan_transaction_details.id

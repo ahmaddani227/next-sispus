@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/guard";
-import { addDays, diffInDays, todayDateOnly, toYmd } from "@/utils/dateOnly";
+import { addDays, diffInDays, todayDateOnly, toYmd } from "@/utils/date-only";
 import {
   processReturnSchema,
   type ProcessReturnInput,

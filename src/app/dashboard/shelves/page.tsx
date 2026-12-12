@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LibraryQueryProvider } from "@/components/library/query-provider";
-import { ShelvesView } from "@/features/shelves/components/shelves-view";
+import { ShelvesView } from "@/features/shelves";
 
 export const metadata: Metadata = { title: "Rak & Lokasi Buku - SIPUS Ar-Rasyid" };
 

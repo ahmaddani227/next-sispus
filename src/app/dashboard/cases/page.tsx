@@ -1,4 +1,4 @@
-import Cases from "@/features/cases";
+import { Cases } from "@/features/cases";
 import { getCasesAction } from "@/features/cases/actions/cases.actions";
 import { requireRole } from "@/lib/auth/guard";
 import type { Metadata } from "next";

@@ -1,4 +1,4 @@
-import type { CirculationSettings } from "@/lib/circulation-utils";
+import type { CirculationSettings } from "@/lib/circulation/circulation-utils";
 
 export type LoanDetailStatus = "BORROWED" | "RETURNED" | "DAMAGED" | "LOST";
 export type BookCopyStatus = "AVAILABLE" | "BORROWED" | "DAMAGED" | "LOST";

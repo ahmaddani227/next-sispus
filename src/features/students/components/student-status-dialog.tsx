@@ -3,8 +3,8 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
-import { toggleStudentStatusAction } from "../actions/student.actions";
-import type { StudentItem } from "../types/student.types";
+import { toggleStudentStatusAction } from "../actions/students.actions";
+import type { StudentItem } from "../types/students.types";
 
 interface StudentStatusDialogProps {
   open: boolean;

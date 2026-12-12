@@ -17,9 +17,9 @@ import {
 import {
   commitStudentImportAction,
   validateStudentImportAction,
-} from "../actions/student.actions";
-import type { StudentImportRowInput } from "../schemas/student.schema";
-import type { StudentImportPreviewRow } from "../types/student.types";
+} from "../actions/students.actions";
+import type { StudentImportRowInput } from "../schemas/students.schema";
+import type { StudentImportPreviewRow } from "../types/students.types";
 
 interface StudentImportDialogProps {
   open: boolean;

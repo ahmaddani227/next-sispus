@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/http/app-error";
-import type { ShelfInput } from "../schemas/shelf.schema";
+import type { ShelfInput } from "../schemas/shelves.schema";
 
 export interface ShelfItem {
   id: string;

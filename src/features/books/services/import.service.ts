@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/http/app-error";
-import type { ImportPreview, ImportResult } from "../types";
+import type { ImportPreview, ImportResult } from "../types/books.types";
 import {
   analyzeImportRows,
   applyDbChecks,

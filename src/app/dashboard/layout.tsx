@@ -1,10 +1,10 @@
 "use client";
 
 import {ReactNode, useState} from "react";
-import Sidebar from "@/components/layout/Sidebar";
-import Topbar from "@/components/layout/Topbar";
-import AdminFooter from "@/components/layout/Footer";
-import { useCurrentDate } from "@/hooks/useCurrentDate";
+import Sidebar from "@/components/layout/sidebar";
+import Topbar from "@/components/layout/topbar";
+import AdminFooter from "@/components/layout/footer";
+import { useCurrentDate } from "@/hooks/use-current-date";
 
 export default function DashboardLayout({
   children,

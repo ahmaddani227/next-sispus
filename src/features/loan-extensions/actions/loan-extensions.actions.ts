@@ -14,7 +14,7 @@ import {
   requireStaffSession,
   syncAndAssessStudentEligibility,
   ymdToUtcDate,
-} from "@/lib/circulation";
+} from "@/lib/circulation/circulation";
 import {
   createLoanExtensionSchema,
   deleteLoanExtensionSchema,

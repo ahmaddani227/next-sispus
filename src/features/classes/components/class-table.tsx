@@ -6,8 +6,8 @@ import { Pencil, Power, Trash2, Users } from "lucide-react";
 import {
   deleteClassAction,
   toggleClassStatusAction,
-} from "../actions/class.actions";
-import type { ClassItem } from "../types/class.types";
+} from "../actions/classes.actions";
+import type { ClassItem } from "../types/classes.types";
 
 interface ClassTableProps {
   classes: ClassItem[];

@@ -6,7 +6,7 @@ import { Badge, Button, EmptyState } from "@/components/library/primitives";
 import { booksApi } from "../api/books.api";
 import { downloadImportTemplate as downloadTemplate, readFileToRows, validateImportFile } from "../utils/import-file";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ImportPreview, ImportResult, ImportRow } from "../types";
+import type { ImportPreview, ImportResult, ImportRow } from "../types/books.types";
 
 const SHOW_LIMIT = 200;
 

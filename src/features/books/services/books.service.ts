@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/http/app-error";
-import type { AddCopiesInput, BookInput, BookQuery, CreateBookInput } from "../schemas/book.schema";
-import type { BookStats, BookSummary, ManualCopyStatus, ShelfRef } from "../types";
+import type { AddCopiesInput, BookInput, BookQuery, CreateBookInput } from "../schemas/books.schema";
+import type { BookStats, BookSummary, ManualCopyStatus, ShelfRef } from "../types/books.types";
 import { COPY_PREFIX, generateCopyCodes } from "../utils/copy-code";
 import { summarizeCopies } from "../utils/stock";
 

@@ -1,16 +1,1 @@
-export * from "./types/loan-extensions.types";
-export * from "./schemas/loan-extensions.schema";
-export * from "./actions/loan-extensions.actions";
-export * from "./constants/loan-extensions.constants";
-export * from "./hooks/useLoanExtensions";
-export * from "./components/LoanExtensionsManagement";
-export * from "./components/ExtensionStatsCards";
-export * from "./components/SelectedBookBanner";
-export * from "./components/ExtensionFilterBar";
-export * from "./components/ExtensionCandidatesTable";
-export * from "./components/ExtensionHistoryTable";
-export * from "./components/ExtensionDetailDialog";
-export * from "./components/ExtensionConfirmDialog";
-export * from "./components/ExtensionFormDialog";
-export * from "./components/ExtensionHistoryEditDialog";
-export * from "./components/ExtensionScannerDialog";
+export { LoanExtensionsManagement } from "./components/loan-extensions-management";

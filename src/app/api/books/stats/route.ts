@@ -1,10 +1,10 @@
 import { handle, json } from "@/lib/http/handler";
-import { requireRole } from "@/lib/auth/require-role";
+import { requireApiRole } from "@/lib/auth/guard";
 import { getBookStats } from "@/features/books/services/books.service";
 
-export async function GET(req: Request) {
+export async function GET() {
   return handle(async () => {
-    await requireRole(req);
+    await requireApiRole();
     return json(await getBookStats());
   });
 }

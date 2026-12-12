@@ -4,7 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { ShieldCheck, MapPin, BookOpen, ScrollText } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { ModeToggle } from "@/components/ui/mode-toggle"
+import { ModeToggle } from "@/components/shared/mode-toggle"
 import { cn } from "@/lib/utils"
 
 interface CatalogHeaderProps {

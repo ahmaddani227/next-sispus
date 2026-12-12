@@ -15,11 +15,6 @@ export const adminNavSections: NavSection[] = [
     title: "Data Master",
     items: [
       {
-        label: "Data Master",
-        href: "/dashboard/master-data",
-        icon: "database",
-      },
-      {
         label: "Data Buku",
         href: "/dashboard/books",
         icon: "book-open",

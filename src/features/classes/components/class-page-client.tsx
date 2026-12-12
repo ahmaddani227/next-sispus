@@ -13,8 +13,8 @@ import {
 import {
   getAcademicYearsAction,
   getClassesAction,
-} from "../actions/class.actions";
-import type { ClassFilterParams, ClassItem } from "../types/class.types";
+} from "../actions/classes.actions";
+import type { ClassFilterParams, ClassItem } from "../types/classes.types";
 import { ClassFormDialog } from "./class-form-dialog";
 import { ClassTable } from "./class-table";
 

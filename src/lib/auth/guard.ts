@@ -1,9 +1,12 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@prisma-client";
+import { AppError } from "@/lib/http/app-error";
 import { getAuthCookies, setAuthCookies } from "./cookies";
 import { generateAccessToken, verifyAccessToken, TokenPayload } from "./token";
 import { validateSession } from "./session";
+
+export const STAFF_ROLES: readonly UserRole[] = ["ADMIN", "PETUGAS"];
 
 export const getCurrentUser = cache(async (): Promise<TokenPayload | null> => {
   const { accessToken, refreshToken } = await getAuthCookies();
@@ -55,6 +58,33 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<TokenPayloa
 
   if (!allowedRoles.includes(user.role)) {
     redirect("/dashboard");
+  }
+
+  return user;
+}
+
+/**
+ * Penjaga akses untuk API Route Handler (mengembalikan error HTTP 401/403 via AppError).
+ */
+export async function requireApiRole(
+  allowedRoles: readonly UserRole[] = STAFF_ROLES,
+): Promise<TokenPayload> {
+  // Hanya untuk development lokal tanpa login. Tidak pernah aktif di production.
+  if (process.env.NODE_ENV !== "production" && process.env.BOOKS_DEV_BYPASS_AUTH === "true") {
+    return {
+      userId: "dev-bypass",
+      username: "dev-bypass",
+      fullName: "Dev Bypass",
+      role: "ADMIN",
+    };
+  }
+
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AppError(401, "Anda belum login atau sesi sudah berakhir.");
+  }
+  if (!allowedRoles.includes(user.role)) {
+    throw new AppError(403, "Anda tidak memiliki akses untuk tindakan ini.");
   }
 
   return user;

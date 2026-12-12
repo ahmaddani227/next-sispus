@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth/guard";
-import { syncSanctionStatuses } from "@/lib/library/restrictions";
-import { toYmd } from "@/utils/dateOnly";
+import { syncSanctionStatuses } from "@/lib/circulation/restrictions";
+import { toYmd } from "@/utils/date-only";
 import {
   resolveObligationSchema,
   type ResolveObligationInput,

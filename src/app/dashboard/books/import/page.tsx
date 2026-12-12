@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { LibraryQueryProvider } from "@/components/library/query-provider";
-import { ImportView } from "@/features/books/components/import-view";
+import { ImportView } from "@/features/books";
 
 export const metadata: Metadata = {
   title: "Import Data Buku - SIPUS Ar-Rasyid",

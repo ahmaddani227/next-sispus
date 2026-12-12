@@ -7,12 +7,12 @@ import { X } from "lucide-react";
 import {
   createClassAction,
   updateClassAction,
-} from "../actions/class.actions";
+} from "../actions/classes.actions";
 import {
   createClassSchema,
   type CreateClassInput,
-} from "../schemas/class.schema";
-import type { ClassItem } from "../types/class.types";
+} from "../schemas/classes.schema";
+import type { ClassItem } from "../types/classes.types";
 
 interface ClassFormDialogProps {
   open: boolean;

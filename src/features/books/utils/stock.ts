@@ -1,4 +1,4 @@
-import type { CopyCounts } from "../types";
+import type { CopyCounts } from "../types/books.types";
 
 /** Stok tidak disimpan manual (PRD 8.2) — selalu dihitung dari status eksemplar. */
 export function summarizeCopies(copies: { status: string }[]): CopyCounts {

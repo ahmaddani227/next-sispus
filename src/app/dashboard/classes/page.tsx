@@ -1,8 +1,8 @@
-import { ClassPageClient } from "@/features/classes/components/class-page-client";
+import { ClassPageClient } from "@/features/classes";
 import {
   getAcademicYears,
   getClasses,
-} from "@/features/classes/services/class.service";
+} from "@/features/classes/services/classes.service";
 
 export const dynamic = "force-dynamic";
 

@@ -9,7 +9,7 @@ import type {
   ImportResult,
   ManualCopyStatus,
   Paginated,
-} from "../types";
+} from "../types/books.types";
 
 export interface BookPayload {
   title: string;

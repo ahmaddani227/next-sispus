@@ -7,15 +7,15 @@ import { Info, PencilLine, UserPlus, X } from "lucide-react";
 import {
   createStudentAction,
   updateStudentAction,
-} from "../actions/student.actions";
+} from "../actions/students.actions";
 import {
   createStudentSchema,
   type CreateStudentInput,
-} from "../schemas/student.schema";
+} from "../schemas/students.schema";
 import type {
   StudentClassOption,
   StudentItem,
-} from "../types/student.types";
+} from "../types/students.types";
 
 interface StudentFormDialogProps {
   open: boolean;

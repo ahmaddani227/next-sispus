@@ -1,5 +1,5 @@
-import type { BookSummary } from "@/features/books/types"
-import type { CatalogShelf } from "@/features/catalog/api/catalog.api"
+import type { BookSummary } from "@/features/books/types/books.types"
+import type { CatalogShelf } from "../api/catalog.api"
 import type { Book, ZoneInfo } from "../types/catalog.types"
 
 export function mapBook(b: BookSummary): Book {

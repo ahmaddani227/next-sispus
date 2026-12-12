@@ -2,7 +2,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { booksApi, type BookPayload } from "../api/books.api";
-import type { BookListParams, ManualCopyStatus } from "../types";
+import type { BookListParams, ManualCopyStatus } from "../types/books.types";
 
 export const bookKeys = {
   all: ["books"] as const,

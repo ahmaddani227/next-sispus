@@ -2,7 +2,7 @@
  * Logika murni (tanpa database/React) untuk import data buku lama — PRD bagian 9.
  * Dipakai server untuk preview & commit, sehingga mudah diuji.
  */
-import type { ImportColumns, ImportMessage, ImportRow, ImportSummary } from "../types";
+import type { ImportColumns, ImportMessage, ImportRow, ImportSummary } from "../types/books.types";
 
 export type RawImportRow = Record<string, unknown>;
 type Field = "title" | "author" | "publicationYear" | "copyCode" | "edition" | "shelfCode";

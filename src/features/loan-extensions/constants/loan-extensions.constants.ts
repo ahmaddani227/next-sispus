@@ -1,4 +1,4 @@
-import { diffYmdDays, getJakartaTodayYmd } from "@/lib/circulation-utils";
+import { diffYmdDays, getJakartaTodayYmd } from "@/lib/circulation/circulation-utils";
 import type { ExtensionCandidateItem } from "../types/loan-extensions.types";
 
 export const AVATAR_COLOR_MAP: Record<string, string> = {
