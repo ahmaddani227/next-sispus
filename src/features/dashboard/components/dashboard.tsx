@@ -1,47 +1,38 @@
 "use client";
 
-import { MetricCards } from "@/components/shared/metric-cards";
+import { MetricCards, type MetricCardProps } from "@/components/shared/metric-cards";
 import { WelcomeBanner } from "./welcome-banner";
 import { RecentTransactions } from "./recent-transactions";
-import { useDashboard } from "../hooks/use-dashboard";
-import { useAuthUser } from "@/features/auth/hooks/use-auth-user";
+import type { DashboardData } from "../types/dashboard.types";
 
-export function Dashboard() {
-  const { user } = useAuthUser();
-  const {
-    transactions,
-    metrics,
-    stats,
-    handleProcessReturn,
-    handleViewDetail,
-  } = useDashboard();
+interface DashboardProps {
+  initialData: DashboardData;
+  officerName?: string;
+  role?: string;
+}
 
+export function Dashboard({ initialData, officerName, role }: DashboardProps) {
   return (
     <div className="space-y-6">
       <WelcomeBanner
-        borrowedCount={stats.totalBorrowedCopies}
-        overdueCount={stats.totalOverdueLoans}
-        officerName={user?.fullName}
-        role={user?.role}
+        borrowedCount={initialData.stats.totalBorrowedCopies}
+        overdueCount={initialData.stats.totalOverdueLoans}
+        officerName={officerName}
+        role={role}
       />
 
       <section aria-labelledby="metric-heading">
         <h2 id="metric-heading" className="sr-only">
           Ringkasan Operasional Perpustakaan
         </h2>
-        <MetricCards items={metrics} columns={3} />
+        <MetricCards items={initialData.metrics as MetricCardProps[]} columns={3} />
       </section>
 
-      {/* Main Content: Recent Transactions Table */}
       <section aria-labelledby="transaksi-heading">
         <h2 id="transaksi-heading" className="sr-only">
           Transaksi dan Sirkulasi Terkini
         </h2>
-        <RecentTransactions
-          transactions={transactions}
-          onProcessReturn={handleProcessReturn}
-          onViewDetail={handleViewDetail}
-        />
+        <RecentTransactions transactions={initialData.transactions} />
       </section>
     </div>
   );

@@ -77,16 +77,16 @@ export const adminNavSections: NavSection[] = [
       },
     ],
   },
-  {
-    title: "Laporan",
-    items: [
-      {
-        label: "Laporan Sirkulasi",
-        href: "#laporan",
-        icon: "file-text",
-      },
-    ],
-  },
+  // {
+  //   title: "Laporan",
+  //   items: [
+  //     {
+  //       label: "Laporan Sirkulasi",
+  //       href: "#laporan",
+  //       icon: "file-text",
+  //     },
+  //   ],
+  // },
   {
     title: "Konfigurasi",
     items: [

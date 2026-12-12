@@ -8,8 +8,8 @@ interface WelcomeBannerProps {
 }
 
 export function WelcomeBanner({
-  borrowedCount = 235,
-  overdueCount = 4,
+  borrowedCount = 0,
+  overdueCount = 0,
   officerName,
   role,
 }: WelcomeBannerProps) {
@@ -32,7 +32,7 @@ export function WelcomeBanner({
               Buku Dipinjam
             </p>
             <p className="font-data-mono text-2xl font-extrabold text-white">
-              {borrowedCount}{" "}
+              {borrowedCount.toLocaleString("id-ID")}{" "}
               <span className="text-xs font-normal text-emerald-200 font-sans">
                 eks
               </span>
@@ -46,7 +46,7 @@ export function WelcomeBanner({
               Perlu Tindak Lanjut
             </p>
             <p className="font-data-mono text-2xl font-extrabold text-amber-300">
-              {overdueCount}{" "}
+              {overdueCount.toLocaleString("id-ID")}{" "}
               <span className="text-xs font-normal text-emerald-200 font-sans">
                 terlambat
               </span>
